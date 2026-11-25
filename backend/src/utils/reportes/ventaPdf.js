@@ -258,7 +258,8 @@ export async function generarPdfVenta(venta) {
   const filasProductos = lineas.map((linea) => {
     const personalizacion = [
       linea.colorGlaseado?.nombre ? `Color ${linea.colorGlaseado.nombre}` : null,
-      linea.mensajePersonalizado ? `“${linea.mensajePersonalizado}”` : null,
+      linea.letrasFresas ? `Letras: “${linea.letrasFresas}”` : null,
+      linea.mensajeTarjeta ? `Tarjeta: “${linea.mensajeTarjeta}”` : null,
     ]
       .filter(Boolean)
       .join(' · ');
@@ -297,7 +298,7 @@ export async function generarPdfVenta(venta) {
       'right'
     ),
     enlace('Ver comprobante', comprobante.url),
-    celda(comprobante.motivoRechazo || '—'),
+    celda(comprobante.motivoDevolucion || '—'),
   ]);
 
   const contenido = [
@@ -377,7 +378,6 @@ export async function generarPdfVenta(venta) {
 
   // Información adicional (solo los campos que existan)
   const detalles = [
-    venta.mensajeTarjeta ? ['Mensaje de la tarjeta', venta.mensajeTarjeta] : null,
     venta.instruccionesEntrega
       ? ['Instrucciones de entrega', venta.instruccionesEntrega]
       : null,
@@ -410,7 +410,7 @@ export async function generarPdfVenta(venta) {
     contenido.push(barraSeccion('Comprobantes de pago'));
     contenido.push(
       tablaCuadricula({
-        headers: ['#', 'Fecha', 'Estado', 'Monto', 'Archivo', 'Motivo de rechazo'],
+        headers: ['#', 'Fecha', 'Estado', 'Monto', 'Archivo', 'Motivo de devolución'],
         widths: ['auto', 'auto', 'auto', 'auto', '*', '*'],
         aligns: ['center', 'left', 'left', 'right', 'left', 'left'],
         rows: filasComprobantes,

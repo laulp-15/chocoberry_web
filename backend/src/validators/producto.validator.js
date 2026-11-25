@@ -2,6 +2,7 @@
 // Esquemas de validación del módulo de productos.
 import { z } from 'zod';
 import { booleanoFlexible } from './common.validator.js';
+import { limiteField, paginaField } from './paginacion.validator.js';
 
 const nombreField = z
   .string({ required_error: 'El nombre del producto es obligatorio.' })
@@ -12,7 +13,7 @@ const nombreField = z
 const descripcionField = z
   .string()
   .trim()
-  .max(255, 'La descripción no puede superar los 255 caracteres.')
+  .max(1000, 'La descripción no puede superar los 1000 caracteres.')
   .optional();
 
 // Ruta o URL de la imagen. Los archivos subidos (multipart) se resuelven en el
@@ -70,6 +71,8 @@ export const filtrosProductoSchema = z.object({
   id_categoria: idCategoriaField,
   categoria: z.string().trim().optional(),
   estado: booleanoFlexible.optional(),
+  page: paginaField,
+  limit: limiteField,
 });
 
 export const crearProductoSchema = z

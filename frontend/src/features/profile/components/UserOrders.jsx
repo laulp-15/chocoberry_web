@@ -24,7 +24,13 @@ const STATUS_STYLES = {
 const RECEIPT_STATUS_STYLES = {
   Pendiente: { bg: '#F59E0B1F', text: '#B45309' },
   Aprobado: { bg: '#E7F7EE', text: '#1B5E3F' },
-  Rechazado: { bg: '#DC26261F', text: '#B91C1C' },
+  Devuelto: { bg: '#FFF1F2', text: '#9F1239' },
+};
+
+const RECEIPT_STATUS_LABELS = {
+  Pendiente: 'Pendiente de revisión',
+  Aprobado: 'Aprobado',
+  Devuelto: 'Devuelto',
 };
 
 const MAX_IMAGEN_BYTES = 5 * 1024 * 1024;
@@ -267,7 +273,7 @@ const UserOrders = () => {
               </div>
             </div>
 
-            {linea.mensajePersonalizado && (
+            {linea.letrasFresas && (
               <div style={{
                 marginTop: '10px',
                 padding: '10px 12px',
@@ -276,10 +282,27 @@ const UserOrders = () => {
                 border: `1px solid ${colors.divider}`,
               }}>
                 <span style={{ fontSize: '12px', fontWeight: '600', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Mensaje decorativo (chocolate)
+                  Letras para tus fresas
                 </span>
                 <p style={{ margin: '4px 0 0', fontSize: '13px', color: colors.textMain, fontStyle: 'italic', lineHeight: 1.4 }}>
-                  "{linea.mensajePersonalizado}"
+                  "{linea.letrasFresas}"
+                </p>
+              </div>
+            )}
+
+            {linea.mensajeTarjeta && (
+              <div style={{
+                marginTop: '10px',
+                padding: '10px 12px',
+                background: isDark ? '#2d1e22' : '#fff0f1',
+                borderRadius: '8px',
+                border: `1px solid ${colors.divider}`,
+              }}>
+                <span style={{ fontSize: '12px', fontWeight: '600', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  Mensaje de la tarjeta
+                </span>
+                <p style={{ margin: '4px 0 0', fontSize: '13px', color: colors.textMain, fontStyle: 'italic', lineHeight: 1.4 }}>
+                  "{linea.mensajeTarjeta}"
                 </p>
               </div>
             )}
@@ -299,9 +322,6 @@ const UserOrders = () => {
 
     if (order.instruccionesEntrega) {
       filas.push(['Instrucciones', order.instruccionesEntrega]);
-    }
-    if (order.mensajeTarjeta) {
-      filas.push(['Mensaje de tarjeta', `"${order.mensajeTarjeta}"`]);
     }
     if (order.motivoRechazo) {
       filas.push(['Motivo del rechazo', order.motivoRechazo]);
@@ -439,7 +459,8 @@ const UserOrders = () => {
                         padding: '3px 9px',
                         borderRadius: '999px',
                       }}>
-                        {comprobante.estado}
+                        {RECEIPT_STATUS_LABELS[comprobante.estado] ??
+                          comprobante.estado}
                       </span>
                       <span style={{ fontSize: '11px', color: colors.textDate }}>
                         {formatFecha(comprobante.fecha)}
@@ -448,9 +469,9 @@ const UserOrders = () => {
 
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', fontSize: '13px' }}>
                       <span style={{ color: colors.textMuted }}>
-                        {comprobante.estado === 'Rechazado'
-                          ? 'Valor entregado'
-                          : 'Monto verificado'}
+                        {comprobante.estado === 'Aprobado'
+                          ? 'Monto aprobado'
+                          : 'Monto'}
                       </span>
                       <strong style={{ color: colors.textMain }}>
                         {comprobante.monto === null
@@ -459,15 +480,15 @@ const UserOrders = () => {
                       </strong>
                     </div>
 
-                    {comprobante.motivoRechazo && (
+                    {comprobante.motivoDevolucion && (
                       <div style={{
                         marginTop: '6px',
                         fontSize: '12px',
                         lineHeight: 1.4,
-                        color: '#B91C1C',
+                        color: '#9F1239',
                       }}>
-                        <strong>Motivo del rechazo:</strong>{' '}
-                        {comprobante.motivoRechazo}
+                        <strong>Motivo de la devolución:</strong>{' '}
+                        {comprobante.motivoDevolucion}
                       </div>
                     )}
 

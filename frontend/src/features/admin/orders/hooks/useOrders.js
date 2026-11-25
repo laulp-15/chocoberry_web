@@ -7,41 +7,25 @@ import { useEffect, useState } from "react";
 
 import * as orderService from "../services/orderService";
 
-function hoyISO() {
-  const ahora = new Date();
-  const local = new Date(ahora.getTime() - ahora.getTimezoneOffset() * 60000);
-  return local.toISOString().slice(0, 10);
-}
+const META_INICIAL = {
+  total: 0,
+  page: 1,
+  limit: 10,
+  totalPages: 1,
+  estados: {},
+};
 
-/**
- * Ordena por fecha de entrega: primero las futuras (de la más cercana a la más
- * lejana) y después las pasadas (de la más reciente a la más antigua). Las
- * entregas de hoy cuentan como futuras; los pedidos sin fecha van al final.
- */
-function ordenarPorEntrega(lista) {
-  const hoy = hoyISO();
-
-  return [...lista].sort((a, b) => {
-    const fechaA = String(a.fechaEntrega ?? "");
-    const fechaB = String(b.fechaEntrega ?? "");
-
-    if (!fechaA && !fechaB) return Number(b.id ?? 0) - Number(a.id ?? 0);
-    if (!fechaA) return 1;
-    if (!fechaB) return -1;
-
-    const pasadaA = fechaA < hoy;
-    const pasadaB = fechaB < hoy;
-    if (pasadaA !== pasadaB) return pasadaA ? 1 : -1;
-
-    const porFecha = pasadaA
-      ? fechaB.localeCompare(fechaA)
-      : fechaA.localeCompare(fechaB);
-    return porFecha !== 0 ? porFecha : Number(b.id ?? 0) - Number(a.id ?? 0);
-  });
-}
-
-export default function useOrders({ autoLoad = true } = {}) {
+export default function useOrders({
+  autoLoad = true,
+  page = 1,
+  limit = 10,
+  estado,
+  cliente,
+  orden,
+  onPageOutOfRange,
+} = {}) {
   const [orders, setOrders] = useState([]);
+  const [meta, setMeta] = useState(META_INICIAL);
   const [loading, setLoading] = useState(autoLoad);
   const [error, setError] = useState("");
   const [reloadToken, setReloadToken] = useState(0);
@@ -59,11 +43,16 @@ export default function useOrders({ autoLoad = true } = {}) {
     let activo = true;
 
     orderService
-      .listar()
-      .then((lista) => {
+      .listar({ page, limit, estado, cliente, orden })
+      .then(({ data, meta: nuevaMeta }) => {
         if (!activo) return;
-        setOrders(ordenarPorEntrega(lista));
+        const metaFinal = nuevaMeta ?? { ...META_INICIAL, page, limit };
+        setOrders(data);
+        setMeta(metaFinal);
         setError("");
+        if (page > metaFinal.totalPages) {
+          onPageOutOfRange?.(metaFinal.totalPages);
+        }
       })
       .catch((err) => {
         if (!activo) return;
@@ -76,7 +65,16 @@ export default function useOrders({ autoLoad = true } = {}) {
     return () => {
       activo = false;
     };
-  }, [autoLoad, reloadToken]);
+  }, [
+    autoLoad,
+    reloadToken,
+    page,
+    limit,
+    estado,
+    cliente,
+    orden,
+    onPageOutOfRange,
+  ]);
 
   function reload() {
     setLoading(true);
@@ -84,22 +82,10 @@ export default function useOrders({ autoLoad = true } = {}) {
     setReloadToken((valor) => valor + 1);
   }
 
-  function reemplazar(actualizado) {
-    setOrders((prev) =>
-      ordenarPorEntrega(
-        prev.map((pedido) =>
-          String(pedido.id) === String(actualizado.id) ? actualizado : pedido
-        )
-      )
-    );
-  }
-
   async function createOrder(datos) {
     setSubmitting(true);
     try {
-      const creado = await orderService.crear(datos);
-      setOrders((prev) => ordenarPorEntrega([creado, ...prev]));
-      return creado;
+      return await orderService.crear(datos);
     } finally {
       setSubmitting(false);
     }
@@ -109,7 +95,7 @@ export default function useOrders({ autoLoad = true } = {}) {
     setSubmitting(true);
     try {
       const actualizado = await orderService.actualizar(id, datos);
-      reemplazar(actualizado);
+      reload();
       return actualizado;
     } finally {
       setSubmitting(false);
@@ -124,7 +110,7 @@ export default function useOrders({ autoLoad = true } = {}) {
         estado,
         observacionesEntrega
       );
-      reemplazar(actualizado);
+      reload();
       return actualizado;
     } finally {
       setStatusSavingId(null);
@@ -135,7 +121,7 @@ export default function useOrders({ autoLoad = true } = {}) {
     setRejectSubmitting(true);
     try {
       const actualizado = await orderService.rechazar(id, motivo);
-      reemplazar(actualizado);
+      reload();
       return actualizado;
     } finally {
       setRejectSubmitting(false);
@@ -146,7 +132,7 @@ export default function useOrders({ autoLoad = true } = {}) {
     setPaymentUploadingId(id);
     try {
       const actualizado = await orderService.subirComprobante(id, archivo);
-      reemplazar(actualizado);
+      reload();
       return actualizado;
     } finally {
       setPaymentUploadingId(null);
@@ -160,18 +146,18 @@ export default function useOrders({ autoLoad = true } = {}) {
         id,
         monto
       );
-      reemplazar(pedido);
+      reload();
       return { pedido, advertencia };
     } finally {
       setPaymentSavingId(null);
     }
   }
 
-  async function rejectPayment(id, motivo, monto) {
+  async function devolverComprobante(id, motivo) {
     setPaymentSavingId(id);
     try {
-      const pedido = await orderService.rechazarComprobante(id, motivo, monto);
-      reemplazar(pedido);
+      const pedido = await orderService.devolverComprobante(id, motivo);
+      reload();
       return pedido;
     } finally {
       setPaymentSavingId(null);
@@ -182,7 +168,7 @@ export default function useOrders({ autoLoad = true } = {}) {
     setReprogrammingId(id);
     try {
       const actualizado = await orderService.reprogramar(id, fechaEntrega);
-      reemplazar(actualizado);
+      reload();
       return actualizado;
     } finally {
       setReprogrammingId(null);
@@ -191,6 +177,7 @@ export default function useOrders({ autoLoad = true } = {}) {
 
   return {
     orders,
+    meta,
     loading,
     error,
     reload,
@@ -208,7 +195,7 @@ export default function useOrders({ autoLoad = true } = {}) {
     rejectOrder,
     uploadPayment,
     approvePayment,
-    rejectPayment,
+    devolverComprobante,
     reprogramOrder,
   };
 }

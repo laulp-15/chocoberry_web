@@ -178,7 +178,8 @@ export function serializarLineaPedido(row) {
     // DECIMAL llega como texto desde MySQL; se normaliza a número.
     precioUnitario: Number(row.precio_unitario),
     subtotal: Number(row.subtotal),
-    mensajePersonalizado: row.mensaje_personalizado,
+    letrasFresas: row.letras_fresas,
+    mensajeTarjeta: row.mensaje_tarjeta,
     colorGlaseado: row.id_color_glaseado
       ? { id: row.id_color_glaseado, nombre: row.color_nombre, codigoHex: row.color_hex }
       : null,
@@ -194,7 +195,7 @@ export function serializarComprobante(row) {
     monto:
       row.monto === null || row.monto === undefined ? null : Number(row.monto),
     fecha: row.fecha,
-    motivoRechazo: row.motivo_rechazo ?? null,
+    motivoDevolucion: row.motivo_devolucion ?? null,
     estado: { id: row.id_estado, nombre: row.estado_comprobante },
   };
 }
@@ -217,19 +218,16 @@ export function serializarPedido(row, lineas = [], comprobantes = []) {
 
   const totalPagado = redondear2(
     comprobantesSerializados
-      .filter((comprobante) =>
-        ['Aprobado', 'Rechazado'].includes(comprobante.estado.nombre)
-      )
+      .filter((comprobante) => comprobante.estado.nombre === 'Aprobado')
       .reduce((acumulado, comprobante) => acumulado + Number(comprobante.monto ?? 0), 0)
   );
-  const saldo = redondear2(total - totalPagado);
-  const comprobantesActivos = comprobantesSerializados.filter((comprobante) =>
-    ['Pendiente', 'Aprobado'].includes(comprobante.estado.nombre)
+  const saldo = Math.max(0, redondear2(total - totalPagado));
+  const comprobantesPendientes = comprobantesSerializados.filter(
+    (comprobante) => comprobante.estado.nombre === 'Pendiente'
   ).length;
 
   return {
     id: row.id,
-    mensajeTarjeta: row.mensaje_tarjeta,
     fecha: row.fecha,
     fechaEntrega: formatearFecha(row.fecha_entrega),
     estado: { id: row.id_estado, nombre: row.estado },
@@ -264,6 +262,6 @@ export function serializarPedido(row, lineas = [], comprobantes = []) {
     totalPagado,
     saldo,
     puedeSubirComprobante:
-      row.estado === 'Pendiente' && saldo > 0 && comprobantesActivos < 3,
+      row.estado === 'Pendiente' && saldo > 0 && comprobantesPendientes < 3,
   };
 }

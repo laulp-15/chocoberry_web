@@ -33,6 +33,7 @@ import {
   parseFecha,
   sumarDias,
 } from '../utils/dates.js';
+import { construirMeta, leerPaginacion } from '../utils/paginacion.js';
 import { serializarPedido } from '../utils/serializers.js';
 
 const ROL_CLIENTE = 'Cliente';
@@ -84,6 +85,17 @@ function normalizarEstado(valor) {
     .replace(/\s+/g, ' ');
 
   return ALIAS_ESTADOS[clave] ?? null;
+}
+
+/** Convierte el nombre canónico de la BD al slug que usa el frontend. */
+function slugEstado(valor) {
+  return String(valor ?? '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, '_');
 }
 
 function esRol(usuario, rol) {
@@ -219,7 +231,11 @@ function agruparComprobantes(filas) {
  * Lista pedidos. Un cliente SIEMPRE queda limitado a los propios; `soloPropios`
  * fuerza ese alcance incluso para el personal ("Mis pedidos").
  */
-export async function listar(filtros = {}, usuario, { soloPropios = false } = {}) {
+export async function listar(
+  filtros = {},
+  usuario,
+  { soloPropios = false, paginar = true } = {}
+) {
   let estado;
   if (filtros.estado) {
     estado = normalizarEstado(filtros.estado);
@@ -230,8 +246,11 @@ export async function listar(filtros = {}, usuario, { soloPropios = false } = {}
 
   const limitarAlPropio = soloPropios || esRol(usuario, ROL_CLIENTE);
   const idUsuario = limitarAlPropio ? usuario.id : filtros.idUsuario;
+  const paginacion = paginar
+    ? leerPaginacion(filtros)
+    : { paginado: false, page: null, limit: null, offset: 0 };
 
-  const filas = await pedidoModel.listar({
+  const filtrosBase = {
     estado,
     idEstado: filtros.idEstado,
     idMunicipio: filtros.idMunicipio,
@@ -239,24 +258,64 @@ export async function listar(filtros = {}, usuario, { soloPropios = false } = {}
     cliente: filtros.cliente,
     fechaDesde: filtros.fechaDesde,
     fechaHasta: filtros.fechaHasta,
+  };
+
+  let filas;
+  let total = null;
+
+  if (paginacion.paginado) {
+    [filas, total] = await Promise.all([
+      pedidoModel.listar({
+        ...filtrosBase,
+        page: paginacion.page,
+        limit: paginacion.limit,
+        orden: filtros.orden,
+      }),
+      pedidoModel.contar(filtrosBase),
+    ]);
+  } else {
+    filas = await pedidoModel.listar(filtrosBase);
+  }
+
+  let data = [];
+
+  if (filas.length > 0) {
+    const ids = filas.map((fila) => fila.id);
+    const [lineas, comprobantes] = await Promise.all([
+      productoPedidoModel.listarPorPedidos(ids),
+      comprobantePagoModel.listarPorPedidos(ids),
+    ]);
+    const mapaLineas = agruparLineas(lineas);
+    const mapaComprobantes = agruparComprobantes(comprobantes);
+    data = filas.map((fila) =>
+      serializarPedido(
+        fila,
+        mapaLineas.get(fila.id) ?? [],
+        mapaComprobantes.get(fila.id) ?? []
+      )
+    );
+  }
+
+  if (!paginacion.paginado) return data;
+
+  const meta = construirMeta({
+    total,
+    page: paginacion.page,
+    limit: paginacion.limit,
   });
 
-  if (filas.length === 0) return [];
-
-  const ids = filas.map((fila) => fila.id);
-  const [lineas, comprobantes] = await Promise.all([
-    productoPedidoModel.listarPorPedidos(ids),
-    comprobantePagoModel.listarPorPedidos(ids),
-  ]);
-  const mapaLineas = agruparLineas(lineas);
-  const mapaComprobantes = agruparComprobantes(comprobantes);
-  return filas.map((fila) =>
-    serializarPedido(
-      fila,
-      mapaLineas.get(fila.id) ?? [],
-      mapaComprobantes.get(fila.id) ?? []
-    )
+  // Los contadores de los chips son globales: no dependen del estado ni de
+  // la búsqueda, pero sí del alcance propio de un cliente.
+  const conteos = await pedidoModel.contarPorEstado(
+    limitarAlPropio ? { idUsuario: usuario.id } : {}
   );
+
+  meta.estados = Object.entries(conteos).reduce((acumulado, [nombre, cantidad]) => {
+    acumulado[slugEstado(nombre)] = cantidad;
+    return acumulado;
+  }, {});
+
+  return { data, meta };
 }
 
 export async function obtener(id, usuario, { soloPropios = false } = {}) {
@@ -283,18 +342,37 @@ async function resolverUsuarioPedido(idUsuario, usuario) {
 }
 
 /** Valida la regla de las letras de chocolate (una letra por fresa). */
-function validarMensajeLinea(mensaje, fresas, numero, indice) {
+function validarLetrasFresas(letras, fresas, numero, indice) {
+  const caracteres = letras
+    ? Array.from(letras.replace(/\s/g, '')).length
+    : 0;
+
+  if (letras && caracteres > fresas) {
+    throw new UnprocessableEntityError(
+      `Línea ${numero}: las letras para las fresas tienen ${caracteres} caracteres sin contar espacios y la presentación solo admite ${fresas} (una letra de chocolate por fresa).`,
+      [
+        {
+          campo: `lineas.${indice}.letrasFresas`,
+          mensaje: `Máximo ${fresas} caracteres para esta presentación.`,
+        },
+      ]
+    );
+  }
+}
+
+/** El mensaje de la tarjeta no depende de las fresas: solo cuenta sin espacios. */
+function validarMensajeTarjetaLinea(mensaje, numero, indice) {
   const caracteres = mensaje
     ? Array.from(mensaje.replace(/\s/g, '')).length
     : 0;
 
-  if (mensaje && caracteres > fresas) {
+  if (mensaje && caracteres > 255) {
     throw new UnprocessableEntityError(
-      `Línea ${numero}: el mensaje personalizado tiene ${caracteres} caracteres sin contar espacios y la presentación solo admite ${fresas} (una letra de chocolate por fresa).`,
+      `Línea ${numero}: el mensaje de la tarjeta tiene ${caracteres} caracteres sin contar espacios y el máximo es 255.`,
       [
         {
-          campo: `lineas.${indice}.mensajePersonalizado`,
-          mensaje: `Máximo ${fresas} caracteres para esta presentación.`,
+          campo: `lineas.${indice}.mensajeTarjeta`,
+          mensaje: 'Máximo 255 caracteres sin contar espacios.',
         },
       ]
     );
@@ -341,14 +419,16 @@ async function prepararLineas(lineas, existentes = []) {
       idsVistos.add(idLinea);
     }
 
-    const mensaje = limpiarTexto(linea.mensajePersonalizado);
+    const letrasFresas = limpiarTexto(linea.letrasFresas);
+    const mensajeTarjeta = limpiarTexto(linea.mensajeTarjeta);
     const cantidad = linea.cantidadProductos;
 
     // Línea existente que conserva producto, presentación y glaseado: se
     // mantiene el precio unitario guardado al crear el pedido.
     if (existente && conservaDatosDePrecio(existente, linea)) {
       const fresas = Number(existente.cantidad_fresas);
-      validarMensajeLinea(mensaje, fresas, numero, indice);
+      validarLetrasFresas(letrasFresas, fresas, numero, indice);
+      validarMensajeTarjetaLinea(mensajeTarjeta, numero, indice);
 
       const precioUnitario = redondear2(existente.precio_unitario);
       preparadas.push({
@@ -357,7 +437,8 @@ async function prepararLineas(lineas, existentes = []) {
         cantidad_productos: cantidad,
         precio_unitario: precioUnitario,
         subtotal: redondear2(precioUnitario * cantidad),
-        mensaje_personalizado: mensaje,
+        letras_fresas: letrasFresas,
+        mensaje_tarjeta: mensajeTarjeta,
         id_color_glaseado: existente.id_color_glaseado,
       });
       continue;
@@ -379,7 +460,8 @@ async function prepararLineas(lineas, existentes = []) {
     }
 
     const fresas = Number(presentacion.cantidad_fresas);
-    validarMensajeLinea(mensaje, fresas, numero, indice);
+    validarLetrasFresas(letrasFresas, fresas, numero, indice);
+    validarMensajeTarjetaLinea(mensajeTarjeta, numero, indice);
 
     const precioUnitario = redondear2(presentacion.precio);
     preparadas.push({
@@ -388,7 +470,8 @@ async function prepararLineas(lineas, existentes = []) {
       cantidad_productos: cantidad,
       precio_unitario: precioUnitario,
       subtotal: redondear2(precioUnitario * cantidad),
-      mensaje_personalizado: mensaje,
+      letras_fresas: letrasFresas,
+      mensaje_tarjeta: mensajeTarjeta,
       id_color_glaseado: color.id,
     });
   }
@@ -450,7 +533,6 @@ export async function crear(datos, usuario, comprobante) {
   try {
     const id = await pedidoModel.crearConLineas({
       pedido: {
-        mensaje_tarjeta: limpiarTexto(datos.mensajeTarjeta),
         fecha_entrega: normalizarFechaEntrega(datos.fechaEntrega),
         direccion: datos.direccion,
         // Snapshot: si el municipio cambia de precio, el pedido conserva el suyo.
@@ -467,7 +549,11 @@ export async function crear(datos, usuario, comprobante) {
     });
 
     creado = true;
-    return await obtenerPedidoCompleto(id);
+    const pedido = await obtenerPedidoCompleto(id);
+    if (esCliente) {
+      void emailService.enviarPedidoRecibido({ pedido });
+    }
+    return pedido;
   } catch (error) {
     if (!creado && comprobanteSubido) {
       await borrarImagenComprobante(comprobanteSubido.public_id);
@@ -497,7 +583,6 @@ export async function actualizar(id, datos, usuario) {
 
   const campos = {};
 
-  if (datos.mensajeTarjeta !== undefined) campos.mensaje_tarjeta = limpiarTexto(datos.mensajeTarjeta);
   if (datos.fechaEntrega !== undefined) campos.fecha_entrega = normalizarFechaEntrega(datos.fechaEntrega);
   if (datos.direccion !== undefined) campos.direccion = datos.direccion;
   if (datos.nombreReceptor !== undefined) campos.nombre_receptor = datos.nombreReceptor;
@@ -584,7 +669,10 @@ export async function cambiarEstado(id, nombreEstado, observacionesEntrega) {
   // está completo. Los comprobantes aprobados definen el saldo.
   if (destino === 'En preparación') {
     const resumen = await comprobantePagoModel.resumenPago(id);
-    const saldo = redondear2(Number(resumen?.total ?? 0) - Number(resumen?.pagado ?? 0));
+    const saldo = Math.max(
+      0,
+      redondear2(Number(resumen?.total ?? 0) - Number(resumen?.pagado ?? 0))
+    );
 
     if (saldo > 0) {
       const monto = saldo.toLocaleString('es-CO', { maximumFractionDigits: 2 });
