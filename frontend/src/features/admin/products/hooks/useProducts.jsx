@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 
 import useDebouncedValue from "../../../../shared/hooks/useDebouncedValue";
 import * as categoryService from "../../categories/services/categoryService";
+import * as frostingService from "../../frostings/services/frostingService";
 import * as productService from "../services/productService";
 
 const PAGE_SIZE = 10;
@@ -17,6 +18,7 @@ const PAGE_SIZE = 10;
 export const useProducts = ({ autoLoad = true } = {}) => {
   const [productos, setProductos] = useState([]);
   const [categorias, setCategorias] = useState([]);
+  const [glaseados, setGlaseados] = useState([]);
 
   const [loading, setLoading] = useState(autoLoad);
   const [submitting, setSubmitting] = useState(false);
@@ -54,12 +56,16 @@ export const useProducts = ({ autoLoad = true } = {}) => {
     Promise.all([
       productService.listar({ page, limit: PAGE_SIZE, nombre, estado }),
       categoryService.listar(),
+      frostingService.listar(),
     ])
-      .then(([respuesta, listaCategorias]) => {
+      .then(([respuesta, listaCategorias, listaGlaseados]) => {
         if (!activo) return;
         setProductos(respuesta.data);
         setMeta(respuesta.meta);
         setCategorias(listaCategorias);
+        setGlaseados(
+          Array.isArray(listaGlaseados) ? listaGlaseados : listaGlaseados.data
+        );
         setError("");
 
         if (page > respuesta.meta.totalPages) {
@@ -193,6 +199,7 @@ export const useProducts = ({ autoLoad = true } = {}) => {
     meta,
 
     categorias,
+    glaseados,
     loading,
     submitting,
     error,

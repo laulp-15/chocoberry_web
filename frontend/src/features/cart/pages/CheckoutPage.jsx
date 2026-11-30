@@ -1,5 +1,5 @@
 // src/features/cart/pages/CheckoutPage.jsx
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { IconButton } from "@mui/material";
 import { useAuth } from "../../login/hooks/useAuth";
@@ -91,6 +91,9 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
 
+  const pageRef = useRef(null);
+  const submitErrorRef = useRef(null);
+
   const cotizacionRequerida = requiereCotizacion(items);
   const minDeliveryDate = fechaMinimaEntrega(items);
   const maxDeliveryDate = fechaMaximaEntrega();
@@ -135,6 +138,37 @@ export default function CheckoutPage() {
 
   const handleFieldChange = (field, value) => setField(field, value);
 
+  // Desplaza la vista al primer campo con error y lo enfoca.
+  const scrollToFirstError = () => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const container = pageRef.current;
+        const firstError = container?.querySelector(".has-error, .form-error");
+        if (!firstError) return;
+
+        firstError.scrollIntoView({ behavior: "smooth", block: "center" });
+
+        const focusable = firstError.matches(
+          "input, textarea, select, button, [tabindex]"
+        )
+          ? firstError
+          : firstError.querySelector(
+              "input, textarea, select, button, [tabindex]"
+            );
+        focusable?.focus({ preventScroll: true });
+      });
+    });
+  };
+
+  // Los errores generales (sin campo asociado) llevan al banner superior.
+  useEffect(() => {
+    if (!submitError) return;
+    submitErrorRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  }, [submitError]);
+
   const handleSubmit = async () => {
     if (submitting) return;
 
@@ -143,7 +177,10 @@ export default function CheckoutPage() {
       setSubmitError(mensajeCotizacion(items));
       return;
     }
-    if (!validateAll()) return;
+    if (!validateAll()) {
+      scrollToFirstError();
+      return;
+    }
 
     const errorLineas = validarLineas(items);
     if (errorLineas) {
@@ -217,7 +254,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="checkout-page">
-      <div className="container checkout-wrap">
+      <div className="container checkout-wrap" ref={pageRef}>
         <header className="checkout-header">
           <div className="checkout-heading-row">
             <IconButton
@@ -235,7 +272,7 @@ export default function CheckoutPage() {
         </header>
 
         {submitError && (
-          <div className="checkout-error" role="alert">
+          <div className="checkout-error" role="alert" ref={submitErrorRef}>
             <i className="fa-solid fa-circle-exclamation" />
             <span>{submitError}</span>
           </div>

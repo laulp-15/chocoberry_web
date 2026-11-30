@@ -35,6 +35,7 @@ export default function ProductsListPage() {
     setPage,
     meta,
     categorias,
+    glaseados,
     loading,
     submitting,
     error,
@@ -222,6 +223,7 @@ export default function ProductsListPage() {
         onSubmit={handleSave}
         initialData={productToEdit}
         categorias={categorias}
+        glaseados={glaseados}
         submitting={submitting}
       />
 
@@ -230,6 +232,7 @@ export default function ProductsListPage() {
         isOpen={isDetailOpen}
         onClose={() => setIsDetailOpen(false)}
         initialData={selectedProduct}
+        glaseados={glaseados}
         isReadOnly={true}
       />
 

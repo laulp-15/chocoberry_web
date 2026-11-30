@@ -2,11 +2,10 @@
 // Colores de glaseado disponibles (dato del producto, no color de marca).
 
 export const COLOR_OPTIONS = [
-  { value: "rosa", hex: "#EF818A", label: "Rosa" },
-  { value: "azul", hex: "#3B82F6", label: "Azul" },
-  { value: "morado", hex: "#A855F7", label: "Morado" },
-  { value: "amarillo", hex: "#FACC15", label: "Amarillo" },
-  { value: "verde", hex: "#4ADE80", label: "Verde" },
-  { value: "chocolate", hex: "#3B2415", label: "Chocolate" },
-  { value: "blanco", hex: "#FFFFFF", label: "Blanco" },
+  { value: "blanco", hex: "#F3EFE0", label: "Blanco" },
+  { value: "marron", hex: "#93644B", label: "Marrón" },
+  { value: "verde-menta", hex: "#59C093", label: "Verde Menta" },
+  { value: "rosa-pastel", hex: "#E6839F", label: "Rosa Pastel" },
+  { value: "azul-celeste", hex: "#64BFE8", label: "Azul Celeste" },
+  { value: "lila", hex: "#C38FDD", label: "Lila" },
 ];

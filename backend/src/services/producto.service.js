@@ -18,8 +18,9 @@ import { serializarProducto } from '../utils/serializers.js';
 
 const limpiarVacio = (valor) => (valor === '' ? null : valor);
 
-// Límite de imágenes por producto (coincide con el CHECK de la tabla).
-const MAX_IMAGENES = 4;
+// Límite de imágenes por producto: una por color de glaseado activo (coincide
+// con el CHECK de la tabla).
+const MAX_IMAGENES = 7;
 
 /** Agrupa las filas de `imagenProducto` por producto. */
 function agruparImagenes(filas = []) {
@@ -41,8 +42,10 @@ function agruparImagenes(filas = []) {
  * - `orden`: orden final. Cada elemento es una URL existente o `nueva:N`
  *   (la imagen N de `subidas`). Si no se envía, se conservan las actuales y
  *   se agregan las nuevas al final.
+ * - `colores`: ids de color de glaseado en paralelo a `orden`. Si no se envía,
+ *   cada imagen conserva el color que ya tuviera.
  */
-function resolverImagenes({ actuales = [], subidas = [], urls = [], orden } = {}) {
+function resolverImagenes({ actuales = [], subidas = [], urls = [], orden, colores } = {}) {
   const nuevas = subidas.map((imagen) =>
     typeof imagen === 'string' ? { url: imagen, public_id: null } : imagen
   );
@@ -96,10 +99,32 @@ function resolverImagenes({ actuales = [], subidas = [], urls = [], orden } = {}
     throw new UnprocessableEntityError(`Puedes subir hasta ${MAX_IMAGENES} imágenes por producto.`);
   }
 
-  return resultado.map((imagen) => ({
+  if (colores !== undefined && colores.length !== resultado.length) {
+    throw new UnprocessableEntityError(
+      'La cantidad de colores no coincide con la cantidad de imágenes.'
+    );
+  }
+
+  const finales = resultado.map((imagen, indice) => ({
     url: imagen.url,
     public_id: imagen.public_id ?? null,
+    id_color_glaseado:
+      colores !== undefined
+        ? (colores[indice] ?? null)
+        : (imagen.id_color_glaseado ?? null),
   }));
+
+  const coloresAsignados = finales
+    .map((imagen) => imagen.id_color_glaseado)
+    .filter((id) => id !== null && id !== undefined);
+
+  if (new Set(coloresAsignados).size !== coloresAsignados.length) {
+    throw new UnprocessableEntityError(
+      'No repitas el mismo color de glaseado en el producto.'
+    );
+  }
+
+  return finales;
 }
 
 async function borrarSubidasNoUsadas(subidas, finales) {
@@ -223,6 +248,7 @@ export async function crear(datos) {
       subidas,
       urls: datos.imagenesUrl ?? [],
       orden: datos.ordenImagenes,
+      colores: datos.coloresImagenes,
     });
 
     const id = await productoModel.crearConImagenes(
@@ -268,7 +294,8 @@ export async function actualizar(id, datos) {
   const hayCambiosImagenes =
     datos.ordenImagenes !== undefined ||
     archivos.length > 0 ||
-    (datos.imagenesUrl?.length ?? 0) > 0;
+    (datos.imagenesUrl?.length ?? 0) > 0 ||
+    (datos.coloresImagenes?.length ?? 0) > 0;
 
   const subidas = [];
   let guardado = false;
@@ -285,6 +312,7 @@ export async function actualizar(id, datos) {
         subidas,
         urls: datos.imagenesUrl ?? [],
         orden: datos.ordenImagenes,
+        colores: datos.coloresImagenes,
       });
     }
 

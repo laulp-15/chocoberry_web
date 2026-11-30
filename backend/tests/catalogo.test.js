@@ -144,11 +144,59 @@ describe('Módulo de catálogo (categorías, productos y presentaciones)', () =>
       expect(res.body.message).toContain('al menos una imagen');
     });
 
-    it('POST /api/productos con más de 4 imágenes devuelve 422', async () => {
+    it('POST /api/productos con más de 7 imágenes devuelve 422', async () => {
       const res = await auth(request(app).post('/api/productos')).send({
         nombre: `Demasiadas imágenes ${s}`,
         id_categoria: categoriaId,
-        imagenesUrl: [1, 2, 3, 4, 5].map((n) => `/img/Productos/prueba-${n}.png`),
+        imagenesUrl: [1, 2, 3, 4, 5, 6, 7, 8].map(
+          (n) => `/img/Productos/prueba-${n}.png`
+        ),
+      });
+
+      expect(res.status).toBe(422);
+    });
+
+    it('POST /api/productos asigna una imagen por color de glaseado', async () => {
+      const colores = await query(
+        'SELECT id FROM colorGlaseado ORDER BY id ASC LIMIT 2'
+      );
+      if (colores.length < 2) return;
+
+      const [colorA, colorB] = colores.map((color) => color.id);
+      const res = await auth(request(app).post('/api/productos')).send({
+        nombre: `Producto con colores ${s}`,
+        id_categoria: categoriaId,
+        imagenesUrl: [
+          '/img/Productos/color-a.png',
+          '/img/Productos/color-b.png',
+        ],
+        coloresImagenes: [colorA, colorB],
+      });
+
+      expect(res.status).toBe(201);
+      expect(res.body.data.imagenes.map((imagen) => imagen.idColorGlaseado)).toEqual([
+        colorA,
+        colorB,
+      ]);
+
+      await auth(request(app).delete(`/api/productos/${res.body.data.id}`));
+    });
+
+    it('POST /api/productos rechaza el mismo color en dos imágenes', async () => {
+      const colores = await query(
+        'SELECT id FROM colorGlaseado ORDER BY id ASC LIMIT 1'
+      );
+      if (colores.length === 0) return;
+
+      const color = colores[0].id;
+      const res = await auth(request(app).post('/api/productos')).send({
+        nombre: `Color repetido ${s}`,
+        id_categoria: categoriaId,
+        imagenesUrl: [
+          '/img/Productos/color-dup-a.png',
+          '/img/Productos/color-dup-b.png',
+        ],
+        coloresImagenes: [color, color],
       });
 
       expect(res.status).toBe(422);

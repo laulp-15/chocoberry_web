@@ -23,11 +23,12 @@ export default function ReprogramDeliveryControl({
 }) {
   const [anchorEl, setAnchorEl] = useState(null);
   const [selectedDate, setSelectedDate] = useState("");
-  const canReprogram = canReprogramOrder(order) && Boolean(onReprogram);
+  const options = getReprogramDateOptions(order.fechaEntrega);
+  const canReprogram =
+    canReprogramOrder(order) && options.length > 0 && Boolean(onReprogram);
 
   if (!canReprogram) return null;
 
-  const options = getReprogramDateOptions();
   const optionsOpen = Boolean(anchorEl);
 
   const handleSelectDate = (fechaEntrega) => {
@@ -110,7 +111,7 @@ export default function ReprogramDeliveryControl({
         title="¿Reprogramar la entrega?"
         description={`El pedido se entregará el ${formatLongDate(
           selectedDate
-        )} y su estado se actualizará a Despachado.`}
+        )} y su estado se actualizará a Despachado. Se notificará al cliente por correo.`}
         confirmLabel="Sí, reprogramar"
       />
     </div>

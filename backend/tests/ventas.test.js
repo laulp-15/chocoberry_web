@@ -259,6 +259,15 @@ describe('Módulo de ventas', () => {
     expect(entregada.cliente.numeroDocumento).toMatch(/^\d+$/);
   });
 
+  it('busca una venta por su ID', async () => {
+    const res = await auth(
+      request(app).get('/api/ventas').query({ cliente: String(entregadoId) })
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.map((venta) => venta.id)).toContain(entregadoId);
+  });
+
   it('ordena las ventas por fecha descendente', async () => {
     const res = await auth(request(app).get('/api/ventas'));
     const fechas = res.body.data.map((venta) => new Date(venta.fecha).getTime());

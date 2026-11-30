@@ -37,10 +37,10 @@ function subirArchivos(campo, maximo) {
   }).array(campo, maximo);
 }
 
-/** Máximo de imágenes por producto (coincide con el CHECK de la tabla). */
-export const MAX_IMAGENES_PRODUCTO = 4;
+/** Máximo de imágenes por producto: una por color de glaseado (coincide con el CHECK de la tabla). */
+export const MAX_IMAGENES_PRODUCTO = 7;
 
-/** Imágenes del producto (campo "imagenes", hasta 4 archivos). */
+/** Imágenes del producto (campo "imagenes", hasta 7 archivos). */
 export const subirImagenes = subirArchivos('imagenes', MAX_IMAGENES_PRODUCTO);
 
 /** Imagen única (compatibilidad con otros módulos que suben una sola foto). */
