@@ -2,7 +2,7 @@
 // Contenido estático del Home (textos que no vienen del API).
 
 // Cuántos productos como máximo se muestran en el carrusel del Home
-export const CATALOG_CAROUSEL_LIMIT = 12;
+export const CATALOG_CAROUSEL_LIMIT = 16;
 
 // Cantidad de productos que muestra la sección "Los más vendidos". El backend
 // entrega como máximo 4 según las ventas reales.

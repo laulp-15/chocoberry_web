@@ -1,4 +1,5 @@
 // src/shared/components/AdminNavbar.jsx
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/login/hooks/useAuth";
 import { usePermissions } from "../hooks/usePermissions";
@@ -55,6 +56,10 @@ export default function AdminNavbar({ onMenuClick }) {
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
 
+  const [menuOpen, setMenuOpen] = useState(false);
+  const profileRef = useRef(null);
+  const triggerRef = useRef(null);
+
   const isDark = theme === "dark";
   const themeLabel = isDark ? "Modo claro" : "Modo oscuro";
 
@@ -62,10 +67,37 @@ export default function AdminNavbar({ onMenuClick }) {
   const fullName = user?.fullName?.trim() || "";
   const role = roleName?.trim() || "";
 
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+
+    const onPointerDown = (event) => {
+      if (!profileRef.current?.contains(event.target)) setMenuOpen(false);
+    };
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
+
   const handleLogout = async (event) => {
     event.preventDefault();
+    setMenuOpen(false);
     await logout();
     navigate("/login", { replace: true });
+  };
+
+  const handleGoHome = () => {
+    setMenuOpen(false);
+    navigate("/");
   };
 
   return (
@@ -83,32 +115,7 @@ export default function AdminNavbar({ onMenuClick }) {
       </div>
 
       <div className="admin-navbar-right">
-        {/* 1. Perfil: avatar + nombre + rol */}
-        <div className="admin-navbar-profile">
-          <span className="admin-navbar-avatar" aria-hidden="true">
-            <i className="fa-solid fa-circle-user" />
-          </span>
-          <span className="admin-navbar-profile-text">
-            {fullName && <span className="admin-navbar-name">{fullName}</span>}
-            {role && <span className="admin-navbar-role">{role}</span>}
-          </span>
-        </div>
-
-        <span className="admin-navbar-divider" aria-hidden="true" />
-
-        {/* 2. Cerrar sesión */}
-        <button
-          type="button"
-          className="admin-navbar-btn admin-navbar-btn--logout"
-          onClick={handleLogout}
-          aria-label="Cerrar sesión"
-          title="Cerrar sesión"
-        >
-          <i className="fa-solid fa-right-from-bracket" aria-hidden="true" />
-          <span className="admin-navbar-btn-label">Cerrar sesión</span>
-        </button>
-
-        {/* 3. Cambio de modo */}
+        {/* 1. Cambio de modo */}
         <button
           type="button"
           className="admin-navbar-theme-btn"
@@ -118,6 +125,69 @@ export default function AdminNavbar({ onMenuClick }) {
         >
           {isDark ? <SunIcon /> : <MoonIcon />}
         </button>
+
+        {/* 2. Perfil: abre el menú de la cuenta */}
+        <div className="admin-navbar-profile-wrap" ref={profileRef}>
+          <button
+            ref={triggerRef}
+            type="button"
+            className="admin-navbar-profile"
+            onClick={() => setMenuOpen((value) => !value)}
+            aria-label={fullName ? `Menú de ${fullName}` : "Menú de la cuenta"}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            aria-controls="admin-user-menu"
+          >
+            <span className="admin-navbar-avatar" aria-hidden="true">
+              <i className="fa-solid fa-circle-user" />
+            </span>
+            <span className="admin-navbar-profile-text">
+              {fullName && <span className="admin-navbar-name">{fullName}</span>}
+              {role && <span className="admin-navbar-role">{role}</span>}
+            </span>
+            <i
+              className={`fa-solid fa-chevron-down admin-navbar-chevron${
+                menuOpen ? " is-open" : ""
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+
+          {menuOpen && (
+            <div
+              id="admin-user-menu"
+              className="admin-navbar-menu"
+              role="menu"
+              aria-label="Acciones de la cuenta"
+            >
+              <button
+                type="button"
+                role="menuitem"
+                className="admin-navbar-menu-item"
+                onClick={handleGoHome}
+              >
+                <span className="admin-navbar-menu-icon" aria-hidden="true">
+                  <i className="fa-solid fa-house" />
+                </span>
+                <span>Ir al inicio</span>
+              </button>
+
+              <div className="admin-navbar-menu-divider" role="separator" />
+
+              <button
+                type="button"
+                role="menuitem"
+                className="admin-navbar-menu-item admin-navbar-menu-item--danger"
+                onClick={handleLogout}
+              >
+                <span className="admin-navbar-menu-icon" aria-hidden="true">
+                  <i className="fa-solid fa-right-from-bracket" />
+                </span>
+                <span>Cerrar sesión</span>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );

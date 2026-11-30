@@ -1,0 +1,16 @@
+.molten-metal-container {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 30% 25%, rgba(230, 57, 70, 0.85), transparent 55%),
+    radial-gradient(circle at 70% 75%, rgba(250, 210, 225, 0.55), transparent 50%),
+    linear-gradient(135deg, #471c26 0%, #7a3245 55%, #471c26 100%);
+}
+
+.molten-metal-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

@@ -6,7 +6,6 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import AuthLayout from "../components/AuthLayout";
 import AuthInput from "../components/AuthInput";
 import PasswordStrengthChecklist from "../components/PasswordStrengthChecklist";
-import Navbar from "../../../shared/components/Navbar";
 
 import { useAuth } from "../hooks/useAuth";
 import {
@@ -110,10 +109,9 @@ export default function ResetPasswordPage() {
 
   if (!token) {
     return (
-      <>
-        <Navbar />
-        <AuthLayout
-          variant="centered"
+      <AuthLayout
+        noNavbar
+        variant="centered"
           title="Enlace inválido"
           subtitle="Este enlace no incluye un token de seguridad."
           footer={
@@ -140,15 +138,13 @@ export default function ResetPasswordPage() {
             </Link>
           </div>
         </AuthLayout>
-      </>
     );
   }
 
   return (
-    <>
-      <Navbar />
-      <AuthLayout
-        variant="centered"
+    <AuthLayout
+      noNavbar
+      variant="centered"
         title={title}
         subtitle={subtitle}
         footer={
@@ -246,6 +242,5 @@ export default function ResetPasswordPage() {
           </button>
         </form>
       </AuthLayout>
-    </>
   );
 }

@@ -1,5 +1,5 @@
 // src/features/cart/pages/CheckoutPage.jsx
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { IconButton } from "@mui/material";
 import { useAuth } from "../../login/hooks/useAuth";
@@ -10,11 +10,15 @@ import { validatePhone } from "../../login/utils/validators";
 import {
   MAX_MENSAJE_TARJETA,
   contarCaracteresSinEspacios,
-  esPedidoGrande,
   excedeLimiteCarrito,
+  fechaMaximaEntrega,
   fechaMinimaEntrega,
-  formatearFechaISO,
+  mensajeCotizacion,
+  mensajeFechaMaxima,
+  mensajeFechaMinima,
   mensajeLimiteCarrito,
+  mensajeRangoEntrega,
+  requiereCotizacion,
 } from "../../../shared/utils/orderRules";
 import ShippingForm from "../components/ShippingForm";
 import PaymentSection from "../components/PaymentSection";
@@ -87,6 +91,16 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
 
+  const pageRef = useRef(null);
+  const submitErrorRef = useRef(null);
+
+  const cotizacionRequerida = requiereCotizacion(items);
+  const minDeliveryDate = fechaMinimaEntrega(items);
+  const maxDeliveryDate = fechaMaximaEntrega();
+  const deliveryHint = cotizacionRequerida
+    ? mensajeCotizacion(items)
+    : mensajeRangoEntrega(items, minDeliveryDate, maxDeliveryDate);
+
   const {
     values: form,
     errors,
@@ -99,11 +113,13 @@ export default function CheckoutPage() {
       fullName: (v) => (v.fullName.trim() ? "" : "El nombre completo es obligatorio."),
       deliveryDate: (v) => {
         if (!v.deliveryDate) return "Selecciona la fecha de entrega.";
-        const minima = fechaMinimaEntrega(items);
-        if (v.deliveryDate >= minima) return "";
-        return esPedidoGrande(items)
-          ? `Con más de 10 unidades en total, la entrega más próxima es el ${formatearFechaISO(minima)}.`
-          : `La entrega más próxima es el ${formatearFechaISO(minima)}.`;
+        if (v.deliveryDate < minDeliveryDate) {
+          return mensajeFechaMinima(items, minDeliveryDate);
+        }
+        if (v.deliveryDate > maxDeliveryDate) {
+          return mensajeFechaMaxima(maxDeliveryDate);
+        }
+        return "";
       },
       municipio: (v) => (v.municipio ? "" : "Selecciona el municipio de entrega."),
       address: (v) => (v.address.trim() ? "" : "Debe escribir una dirección para su entrega."),
@@ -119,16 +135,52 @@ export default function CheckoutPage() {
     (municipio) => String(municipio.id) === String(form.municipio)
   );
   const shippingCost = selectedMunicipio?.precioDomicilio ?? 0;
-  const pedidoGrande = esPedidoGrande(items);
-  const minDeliveryDate = fechaMinimaEntrega(items);
 
   const handleFieldChange = (field, value) => setField(field, value);
+
+  // Desplaza la vista al primer campo con error y lo enfoca.
+  const scrollToFirstError = () => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const container = pageRef.current;
+        const firstError = container?.querySelector(".has-error, .form-error");
+        if (!firstError) return;
+
+        firstError.scrollIntoView({ behavior: "smooth", block: "center" });
+
+        const focusable = firstError.matches(
+          "input, textarea, select, button, [tabindex]"
+        )
+          ? firstError
+          : firstError.querySelector(
+              "input, textarea, select, button, [tabindex]"
+            );
+        focusable?.focus({ preventScroll: true });
+      });
+    });
+  };
+
+  // Los errores generales (sin campo asociado) llevan al banner superior.
+  useEffect(() => {
+    if (!submitError) return;
+    submitErrorRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  }, [submitError]);
 
   const handleSubmit = async () => {
     if (submitting) return;
 
     setSubmitError("");
-    if (!validateAll()) return;
+    if (cotizacionRequerida) {
+      setSubmitError(mensajeCotizacion(items));
+      return;
+    }
+    if (!validateAll()) {
+      scrollToFirstError();
+      return;
+    }
 
     const errorLineas = validarLineas(items);
     if (errorLineas) {
@@ -178,7 +230,9 @@ export default function CheckoutPage() {
       navigate("/users/orders", { state: { pedidoCreado: pedido.id } });
     } catch (err) {
       setSubmitError(
-        err?.message || "No se pudo crear el pedido. Inténtalo de nuevo."
+        err?.serverMessage ||
+          err?.message ||
+          "No se pudo crear el pedido. Inténtalo de nuevo."
       );
     } finally {
       setSubmitting(false);
@@ -200,7 +254,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="checkout-page">
-      <div className="container checkout-wrap">
+      <div className="container checkout-wrap" ref={pageRef}>
         <header className="checkout-header">
           <div className="checkout-heading-row">
             <IconButton
@@ -218,7 +272,7 @@ export default function CheckoutPage() {
         </header>
 
         {submitError && (
-          <div className="checkout-error" role="alert">
+          <div className="checkout-error" role="alert" ref={submitErrorRef}>
             <i className="fa-solid fa-circle-exclamation" />
             <span>{submitError}</span>
           </div>
@@ -243,7 +297,8 @@ export default function CheckoutPage() {
               municipios={municipios}
               municipiosLoading={loadingMunicipios}
               minDeliveryDate={minDeliveryDate}
-              largeOrder={pedidoGrande}
+              maxDeliveryDate={maxDeliveryDate}
+              deliveryHint={deliveryHint}
               fullNameError={errors.fullName}
               deliveryDateError={errors.deliveryDate}
               municipioError={errors.municipio}

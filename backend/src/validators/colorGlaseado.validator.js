@@ -19,7 +19,7 @@ const hexField = z.preprocess(
   z
     .string({ invalid_type_error: 'El color debe ser un código hexadecimal.' })
     .trim()
-    .regex(/^#?[0-9A-Fa-f]{6}$/, 'Usa un color hexadecimal válido (ej: #EF818A).')
+    .regex(/^#?[0-9A-Fa-f]{6}$/, 'Usa un color hexadecimal válido (ej: #E6839F).')
     .transform((valor) => `#${valor.replace('#', '').toUpperCase()}`)
     .optional()
 );

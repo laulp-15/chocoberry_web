@@ -1,6 +1,6 @@
 // src/features/home/components/HomeCatalog.jsx
 //
-// Carrusel horizontal de productos (máx. 12) que responde a la barra de
+// Carrusel horizontal de productos (máx. 16) que responde a la barra de
 // categorías. El listado completo vive en la pestaña "Catálogo" (/productos).
 
 import { Link, useNavigate } from "react-router-dom";
@@ -82,7 +82,7 @@ export default function HomeCatalog({
   };
 
   return (
-    <section id="catalogo" className="home-catalog">
+    <section id="catalogo" className="home-catalog" data-reveal>
       
 
       {renderBody()}

@@ -6,6 +6,14 @@ CREATE DATABASE IF NOT EXISTS chocoberry
 
 USE chocoberry;
 
+-- CONFIGURACIÓN DEL SISTEMA (clave/valor)
+
+CREATE TABLE configuracion (
+    clave VARCHAR(100) NOT NULL,
+    valor VARCHAR(255) NOT NULL,
+    PRIMARY KEY (clave)
+) ENGINE=InnoDB;
+
 -- ROLES, PERMISOS Y USUARIOS
 
 CREATE TABLE rol (
@@ -99,31 +107,37 @@ CREATE TABLE producto (
         FOREIGN KEY (id_categoria) REFERENCES categoria(id)
 ) ENGINE=InnoDB;
 
--- Hasta 4 imágenes por producto. `orden = 1` es la portada.
+CREATE TABLE colorGlaseado (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL UNIQUE,
+    codigo_hex VARCHAR(7) NOT NULL,
+    estado BOOLEAN NOT NULL DEFAULT TRUE
+) ENGINE=InnoDB;
+
+-- Una imagen por color de glaseado (hasta 7). `orden = 1` es la portada.
 CREATE TABLE imagenProducto (
     id INT AUTO_INCREMENT PRIMARY KEY,
     id_producto INT NOT NULL,
     url VARCHAR(500) NOT NULL,
     public_id VARCHAR(255) NULL,
+    id_color_glaseado INT NULL,
     orden INT NOT NULL,
+    INDEX idx_imagenProducto_color (id_color_glaseado),
     CONSTRAINT fk_imagenProducto_producto
         FOREIGN KEY (id_producto) REFERENCES producto(id)
         ON DELETE CASCADE,
+    CONSTRAINT fk_imagenProducto_color
+        FOREIGN KEY (id_color_glaseado) REFERENCES colorGlaseado(id)
+        ON DELETE SET NULL,
     CONSTRAINT uq_imagenProducto_orden UNIQUE (id_producto, orden),
-    CONSTRAINT ck_imagenProducto_orden CHECK (orden BETWEEN 1 AND 4)
+    CONSTRAINT uq_imagenProducto_color UNIQUE (id_producto, id_color_glaseado),
+    CONSTRAINT ck_imagenProducto_orden CHECK (orden BETWEEN 1 AND 7)
 ) ENGINE=InnoDB;
 
 CREATE TABLE presentacion (
     id INT AUTO_INCREMENT PRIMARY KEY,
     cantidad_fresas INT NOT NULL,
     precio DECIMAL(10,2) NOT NULL,
-    estado BOOLEAN NOT NULL DEFAULT TRUE
-) ENGINE=InnoDB;
-
-CREATE TABLE colorGlaseado (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    nombre VARCHAR(50) NOT NULL UNIQUE,
-    codigo_hex VARCHAR(7) NOT NULL,
     estado BOOLEAN NOT NULL DEFAULT TRUE
 ) ENGINE=InnoDB;
 
@@ -192,6 +206,18 @@ CREATE TABLE productoPedido (
         FOREIGN KEY (id_presentacion) REFERENCES presentacion(id),
     CONSTRAINT fk_prodPedido_color
         FOREIGN KEY (id_color_glaseado) REFERENCES colorGlaseado(id)
+) ENGINE=InnoDB;
+
+-- CAPACIDAD DIARIA DE PRODUCCIÓN (fresas por fecha de entrega)
+-- Un día sin fila usa el tope estándar de `configuracion`.
+-- max_fresas = 0 significa día bloqueado.
+
+CREATE TABLE capacidadDia (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    fecha DATE NOT NULL,
+    max_fresas INT NOT NULL,
+    CONSTRAINT uq_capacidadDia_fecha UNIQUE (fecha),
+    CONSTRAINT ck_capacidadDia_max_fresas CHECK (max_fresas >= 0)
 ) ENGINE=InnoDB;
 
 -- COMPROBANTES DE PAGO (puede haber varios por pedido)

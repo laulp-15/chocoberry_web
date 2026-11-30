@@ -47,7 +47,8 @@ INSERT INTO modulo (id, nombre) VALUES
     (6, 'Carrito'),
     (7, 'Reseñas'),
     (8, 'Pedidos'),
-    (9, 'Ventas');
+    (9, 'Ventas'),
+    (10, 'Capacidad');
 
 -- -----------------------------------------------------------------------------
 -- ACCIONES
@@ -115,7 +116,17 @@ INSERT INTO permiso (id, nombre, id_modulo, id_accion) VALUES
     -- Ventas: ver, generar reporte, exportar reporte
     (39, 'Ver Ventas',                 9, 1),
     (40, 'Generar reporte Ventas',     9, 6),
-    (41, 'Exportar reporte Ventas',    9, 7);
+    (41, 'Exportar reporte Ventas',    9, 7),
+    -- Capacidad: consultar y editar
+    (42, 'Ver Capacidad',             10, 1),
+    (43, 'Editar Capacidad',          10, 3);
+
+-- -----------------------------------------------------------------------------
+-- CONFIGURACIÓN DEL SISTEMA
+-- Tope estándar de fresas por día de entrega (editable desde el panel).
+-- -----------------------------------------------------------------------------
+INSERT INTO configuracion (clave, valor) VALUES
+    ('capacidad_dia_max_fresas', '200');
 
 -- -----------------------------------------------------------------------------
 -- ROL_PERMISO
@@ -170,15 +181,14 @@ INSERT INTO presentacion (id, cantidad_fresas, precio, estado) VALUES
     (4, 16, 75000.00,  TRUE),
     (5, 30, 130000.00, TRUE);
 
--- Colores de glaseado — de catalog/data/Colors.js
+-- Colores de glaseado — paleta vigente (6 colores)
 INSERT INTO colorGlaseado (id, nombre, codigo_hex, estado) VALUES
-    (1, 'Rosa',      '#EF818A', TRUE),
-    (2, 'Azul',      '#3B82F6', TRUE),
-    (3, 'Morado',    '#A855F7', TRUE),
-    (4, 'Amarillo',  '#FACC15', TRUE),
-    (5, 'Verde',     '#4ADE80', TRUE),
-    (6, 'Chocolate', '#3B2415', TRUE),
-    (7, 'Blanco',    '#FFFFFF', TRUE);
+    (7, 'Blanco',       '#F3EFE0', TRUE),
+    (6, 'Marrón',       '#93644B', TRUE),
+    (5, 'Verde Menta',  '#59C093', TRUE),
+    (1, 'Rosa Pastel',  '#E6839F', TRUE),
+    (2, 'Azul Celeste', '#64BFE8', TRUE),
+    (3, 'Lila',         '#C38FDD', TRUE);
 
 -- Municipios (precio de domicilio) — de cart/data/Shipping.js
 INSERT INTO municipio (id, nombre, precio_domicilio, estado) VALUES

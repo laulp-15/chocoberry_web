@@ -21,7 +21,7 @@ export default function FrostingFormModal({
     initialValues: { nombre: '', hex: '', estado: 'Activo' },
     validators: {
       nombre: (v) => (v.nombre.trim() ? '' : 'El nombre es obligatorio.'),
-      hex: (v) => (HEX_PATTERN.test(v.hex.trim()) ? '' : 'Usa un color hexadecimal válido (ej: #EF818A).'),
+      hex: (v) => (HEX_PATTERN.test(v.hex.trim()) ? '' : 'Usa un color hexadecimal válido (ej: #E6839F).'),
     },
     immediate: ['estado'],
   });
@@ -144,7 +144,7 @@ export default function FrostingFormModal({
               value={values.hex}
               onChange={(v) => setField('hex', v.toUpperCase())}
               onBlur={() => handleBlur('hex')}
-              placeholder="#EF818A"
+              placeholder="#E6839F"
               required
               error={errors.hex}
               endAdornment={

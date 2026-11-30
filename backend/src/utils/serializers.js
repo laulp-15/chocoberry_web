@@ -89,6 +89,7 @@ export function serializarProducto(row, imagenes = []) {
       id: imagen.id,
       url: resolverUrlImagen(imagen.url, imagen.public_id, 'producto'),
       orden: imagen.orden,
+      idColorGlaseado: imagen.id_color_glaseado ?? null,
     })),
     estado: Boolean(row.estado),
     categoria: row.categoria

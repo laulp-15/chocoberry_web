@@ -8,8 +8,7 @@ import { Link, useNavigate } from "react-router-dom";
 import AuthLayout from "../components/AuthLayout";
 import AuthInput from "../components/AuthInput";
 import GoogleButton from "../components/GoogleButton";
-
-import Navbar from "../../../shared/components/Navbar";
+import MoltenMetal from "../components/MoltenMetal";
 
 import { useAuth } from "../hooks/useAuth";
 
@@ -328,15 +327,22 @@ export default function RegisterPage() {
   const allValid = passwordRequirements.every((req) => req.valid);
 
   return (
-    <>
-      <Navbar />
-
-      <AuthLayout
-        variant="split"
-        wide
-        image="/img/Login/login.jpeg"
-        imageAlt="Caja de fresas cubiertas de chocolate Chocoberry"
-        visualTitle="Crea momentos dulces."
+    <AuthLayout
+      noNavbar
+      variant="split"
+      wide
+      visualEffect={
+        <MoltenMetal
+          colors={["#471C26", "#E63946", "#FAD2E1"]}
+          coreColor="#FFF7FA"
+          backgroundColor="#471C26"
+          brightness={1.3}
+          haze={0.75}
+          speed={0.35}
+          dpr={1.5}
+        />
+      }
+      visualTitle="Crea momentos dulces."
         title="¡Regístrate!"
         subtitle="Completa tus datos para comenzar"
         footer={
@@ -602,6 +608,5 @@ export default function RegisterPage() {
           </div>
         </form>
       </AuthLayout>
-    </>
   );
 }

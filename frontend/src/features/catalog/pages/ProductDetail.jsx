@@ -130,7 +130,7 @@ export default function ProductDetail() {
   // Mantiene el rosa como opción inicial (como en el diseño original) y usa
   // el primer glaseado activo si ese color ya no existe.
   const defaultColor =
-    glaseados.find((c) => (c.nombre ?? "").toLowerCase() === "rosa") ??
+    glaseados.find((c) => (c.nombre ?? "").toLowerCase().includes("rosa")) ??
     glaseados[0];
   const selectedColor =
     glaseados.find((c) => c.value === color) ?? defaultColor;
@@ -151,7 +151,8 @@ export default function ProductDetail() {
     const resultado = addItem({
       productId: producto.id,
       name: producto.name,
-      image: producto.image,
+      image:
+        producto.colorImages?.[String(selectedColor.id)] ?? producto.image,
       quantity: selectedQuantity,
       presentationId: selectedPresentation.id,
       unitPrice: currentPrice,
@@ -186,12 +187,18 @@ export default function ProductDetail() {
           <div className="col-12 col-lg-6">
             <ProductGallery
               key={producto.id}
-              images={producto.images}
+              images={producto.imageList}
+              colors={glaseados}
+              selectedColorId={selectedColor?.id}
+              onSelectColor={(colorId) => setColor(String(colorId))}
               alt={producto.name}
             />
           </div>
           <div className="col-12 col-lg-6 detail-info-col">
             <div className="product-info">
+              {producto.catLabel && (
+                <div className="product-badge">{producto.catLabel}</div>
+              )}
               <h1 className="product-title">{producto.name}</h1>
               <div className="product-price">{formatPrice(currentPrice)}</div>
               <hr className="product-divider" />

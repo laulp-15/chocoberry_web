@@ -36,8 +36,6 @@ function agregarResumen(workbook, datos) {
   });
 
   const { ventas, total, canceladas } = datos.resumen;
-  const ticketPromedio =
-    datos.resumen.ticketPromedio ?? (ventas > 0 ? Math.round(total / ventas) : 0);
 
   let fila = 4;
   fila = agregarSeccionResumen(hoja, fila, 'Periodo consultado', [
@@ -47,7 +45,6 @@ function agregarResumen(workbook, datos) {
   agregarSeccionResumen(hoja, fila, 'Ventas', [
     ['Número de ventas', ventas, 'entero'],
     ['Total vendido', total, 'moneda'],
-    ['Ticket promedio', ticketPromedio, 'moneda'],
     ['Ventas canceladas', canceladas, 'entero'],
   ]);
 }

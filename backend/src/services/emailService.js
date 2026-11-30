@@ -257,6 +257,15 @@ function datosPedido(pedido) {
   };
 }
 
+/** `YYYY-MM-DD` -> `DD/MM/YYYY` para mostrar en el correo. */
+function formatearFechaEntrega(valor) {
+  const texto = String(valor ?? '').trim();
+  if (!texto) return 'por confirmar';
+
+  const [anio, mes, dia] = texto.slice(0, 10).split('-');
+  return anio && mes && dia ? `${dia}/${mes}/${anio}` : texto;
+}
+
 export async function enviarRecuperacionContrasena({ correo, nombre, token }) {
   const enlace = enlaceRecuperacion(token);
   const titulo = 'Recupera tu contraseña';
@@ -445,6 +454,34 @@ export async function enviarPedidoEnPreparacion({ pedido }) {
   });
 }
 
+export async function enviarPedidoDespachado({ pedido }) {
+  if (!pedido) return { omitido: true };
+  const datos = datosPedido(pedido);
+  const titulo = 'Tu pedido va en camino';
+  const mensaje = `<p style="margin:0;font-size:15px;line-height:1.7;color:#4a3733;">Tu pedido <strong style="color:#7b2d26;">#${escaparHtml(datos.id)}</strong> por <strong style="color:#7b2d26;">${escaparHtml(datos.total)}</strong> ya fue despachado y el repartidor lo llevará a tu dirección.</p>
+    <div style="margin:18px 0 0;padding:14px 16px;background:#fbf1ee;border-left:4px solid #7b2d26;border-radius:8px;font-size:14px;line-height:1.6;color:#4a3733;">Fecha de entrega: <strong style="color:#7b2d26;">${escaparHtml(datos.fechaEntrega)}</strong>.</div>`;
+
+  return enviar({
+    to: correoCliente(pedido),
+    subject: `Pedido despachado - #${datos.id}`,
+    html: plantilla({
+      titulo,
+      saludo: `Hola, ${nombreCliente(pedido)}.`,
+      mensaje,
+      boton: 'Ver mi pedido',
+      enlace: urlFrontend('/users/orders'),
+      nota: 'Por favor, ten a alguien disponible para recibir tu pedido. Si tienes dudas, contacta a ChocoBerry.',
+    }),
+    text: textoPlano([
+      titulo,
+      `Hola, ${nombreCliente(pedido)}.`,
+      `Tu pedido #${datos.id} ya fue despachado y va en camino.`,
+      `Fecha de entrega: ${datos.fechaEntrega}.`,
+      urlFrontend('/users/orders'),
+    ]),
+  });
+}
+
 export async function enviarPedidoRechazado({ pedido, motivo }) {
   if (!pedido) return { omitido: true };
   const datos = datosPedido(pedido);
@@ -495,4 +532,44 @@ export async function enviarPedidoCancelado({ pedido, motivo }) {
       `Motivo: ${motivoSeguro}`,
     ]),
   });
+}
+
+export function construirCorreoEntregaReprogramada({ pedido, fechaAnterior }) {
+  if (!pedido) return null;
+  const datos = datosPedido(pedido);
+  const nuevaFecha = formatearFechaEntrega(datos.fechaEntrega);
+  const fechaPrevia = formatearFechaEntrega(fechaAnterior);
+  const titulo = 'Tu entrega fue reprogramada';
+  const mensaje = `<p style="margin:0;font-size:15px;line-height:1.7;color:#4a3733;">La entrega de tu pedido <strong style="color:#7b2d26;">#${escaparHtml(datos.id)}</strong> fue reprogramada.</p>
+    <div style="margin:18px 0 0;padding:14px 16px;background:#fbf1ee;border-left:4px solid #7b2d26;border-radius:8px;font-size:14px;line-height:1.6;color:#4a3733;">
+      <div>Fecha anterior: <strong style="color:#7b2d26;">${escaparHtml(fechaPrevia)}</strong></div>
+      <div style="margin-top:6px;">Nueva fecha de entrega: <strong style="color:#7b2d26;">${escaparHtml(nuevaFecha)}</strong></div>
+    </div>`;
+
+  return {
+    subject: `Entrega reprogramada - Pedido #${datos.id}`,
+    html: plantilla({
+      titulo,
+      saludo: `Hola, ${nombreCliente(pedido)}.`,
+      mensaje,
+      boton: 'Ver mi pedido',
+      enlace: urlFrontend('/users/orders'),
+      nota: 'Tu pedido vuelve a estar en camino. Si tienes dudas, contacta a ChocoBerry.',
+    }),
+    text: textoPlano([
+      titulo,
+      `Hola, ${nombreCliente(pedido)}.`,
+      `La entrega de tu pedido #${datos.id} fue reprogramada.`,
+      `Fecha anterior: ${fechaPrevia}.`,
+      `Nueva fecha de entrega: ${nuevaFecha}.`,
+      'Tu pedido vuelve a estar en camino.',
+      urlFrontend('/users/orders'),
+    ]),
+  };
+}
+
+export async function enviarEntregaReprogramada({ pedido, fechaAnterior }) {
+  const correo = construirCorreoEntregaReprogramada({ pedido, fechaAnterior });
+  if (!correo) return { omitido: true };
+  return enviar({ to: correoCliente(pedido), ...correo });
 }
