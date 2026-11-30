@@ -771,8 +771,9 @@ function fechaDeValor(valor) {
 
 /**
  * Reprograma un pedido cancelado dentro de las 48 horas posteriores a la
- * cancelación. La nueva entrega solo puede ser mañana o pasado mañana y el
- * pedido vuelve directamente a Despachado.
+ * cancelación. La nueva entrega solo puede ser uno o dos días después de la
+ * fecha de entrega original y siempre debe ser futura; el pedido vuelve
+ * directamente a Despachado.
  */
 export async function reprogramar(id, fechaEntrega) {
   const { pedido, estado } = await cargarPedidoYEstado(id);
@@ -796,24 +797,39 @@ export async function reprogramar(id, fechaEntrega) {
     );
   }
 
+  const entregaOriginal = parseFecha(fechaISO(pedido.fecha_entrega));
+  if (!entregaOriginal) {
+    throw new ConflictError(
+      'El pedido no tiene una fecha de entrega válida para reprogramar.'
+    );
+  }
+
+  const hoy = fechaActualLocal();
+  const permitidas = [
+    sumarDias(entregaOriginal, 1),
+    sumarDias(entregaOriginal, 2),
+  ].filter((opcion) => opcion.getTime() > hoy.getTime());
   const fecha = parseFecha(fechaEntrega);
-  const manana = sumarDias(fechaActualLocal(), 1);
-  const pasadoManana = sumarDias(fechaActualLocal(), 2);
 
   if (
     !fecha ||
-    (fecha.getTime() !== manana.getTime() &&
-      fecha.getTime() !== pasadoManana.getTime())
+    !permitidas.some((opcion) => opcion.getTime() === fecha.getTime())
   ) {
-    throw new UnprocessableEntityError(
-      'La nueva entrega solo puede programarse para mañana o pasado mañana.',
-      [
-        {
-          campo: 'fechaEntrega',
-          mensaje: 'Selecciona mañana o pasado mañana.',
-        },
-      ]
-    );
+    const opciones = permitidas
+      .map((opcion) => `el ${fechaCorta(opcion)}`)
+      .join(' o ');
+    const mensaje = opciones
+      ? `La nueva entrega solo puede programarse para ${opciones}.`
+      : 'El plazo para reprogramar la entrega ya venció.';
+
+    throw new UnprocessableEntityError(mensaje, [
+      {
+        campo: 'fechaEntrega',
+        mensaje: opciones
+          ? `Selecciona una de estas fechas: ${opciones}.`
+          : 'Ya no quedan fechas disponibles para reprogramar.',
+      },
+    ]);
   }
 
   const despachado = await resolverEstado(ESTADO_DESPACHADO);
@@ -830,7 +846,13 @@ export async function reprogramar(id, fechaEntrega) {
         conexion
       )
   );
-  return obtenerPedidoCompleto(id);
+
+  const actualizado = await obtenerPedidoCompleto(id);
+  void emailService.enviarEntregaReprogramada({
+    pedido: actualizado,
+    fechaAnterior: fechaISO(pedido.fecha_entrega),
+  });
+  return actualizado;
 }
 
 export async function rechazar(id, motivo) {

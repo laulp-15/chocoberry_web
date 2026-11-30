@@ -120,7 +120,7 @@ export default function SalesListPage() {
             </button>
           ) : undefined
         }
-        searchPlaceholder="Buscar por cliente o N. identificación..."
+        searchPlaceholder="Buscar por cliente, identificación o ID..."
         emptyMessage={
           loading
             ? "Cargando ventas..."

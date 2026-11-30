@@ -98,12 +98,22 @@ function construirFiltros({
 
   if (cliente) {
     const like = `%${cliente}%`;
-    where.push(
-      `(u.nombres LIKE ? OR u.apellidos LIKE ?
-        OR CONCAT(u.nombres, ' ', u.apellidos) LIKE ?
-        OR u.numero_documento LIKE ? OR u.correo LIKE ?)`
-    );
+    const condiciones = [
+      'u.nombres LIKE ?',
+      'u.apellidos LIKE ?',
+      "CONCAT(u.nombres, ' ', u.apellidos) LIKE ?",
+      'u.numero_documento LIKE ?',
+      'u.correo LIKE ?',
+    ];
     params.push(like, like, like, like, like);
+
+    const idTexto = String(cliente).trim().replace(/^#/, '');
+    if (/^\d+$/.test(idTexto) && Number.isSafeInteger(Number(idTexto))) {
+      condiciones.push('p.id = ?');
+      params.push(Number(idTexto));
+    }
+
+    where.push(`(${condiciones.join(' OR ')})`);
   }
 
   if (fechaDesde) {

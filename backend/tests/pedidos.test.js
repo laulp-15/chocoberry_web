@@ -159,6 +159,20 @@ describe('Módulo de pedidos', () => {
     return cancelado.body.data;
   }
 
+  /** Crea un pedido cancelado cuya entrega original quedó en hoy + N días. */
+  async function crearCanceladoConEntrega(diasEntrega) {
+    const pedido = await crearPedido();
+    await query('UPDATE pedido SET fecha_entrega = ? WHERE id = ?', [
+      `${fechaISO(diasEntrega)} 00:00:00`,
+      pedido.id,
+    ]);
+    await cambiarEstado(pedido.id, 'en_preparacion');
+    await cambiarEstado(pedido.id, 'Despachado');
+    const cancelado = await cambiarEstado(pedido.id, 'cancelado');
+    expect(cancelado.status).toBe(200);
+    return cancelado.body.data;
+  }
+
   async function crearUsuario({ rol, sufijo, nombres = 'Prueba', apellidos = 'Pedidos' }) {
     const res = await auth(request(app).post('/api/usuarios')).send({
       nombres,
@@ -569,6 +583,36 @@ describe('Módulo de pedidos', () => {
       expect(res.body.data.map((p) => p.id)).toContain(pedidoPrincipalId);
     });
 
+    it('busca un pedido por su ID exacto', async () => {
+      const res = await auth(
+        request(app).get('/api/pedidos').query({ cliente: String(pedidoPrincipalId) })
+      );
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.map((p) => p.id)).toContain(pedidoPrincipalId);
+    });
+
+    it('acepta el ID con el prefijo #', async () => {
+      const res = await auth(
+        request(app).get('/api/pedidos').query({ cliente: `#${pedidoPrincipalId}` })
+      );
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.map((p) => p.id)).toContain(pedidoPrincipalId);
+    });
+
+    it('sigue buscando por el documento numérico del cliente', async () => {
+      const detalle = await auth(request(app).get(`/api/pedidos/${pedidoPrincipalId}`));
+      const documento = detalle.body.data.cliente.numeroDocumento;
+
+      const res = await auth(
+        request(app).get('/api/pedidos').query({ cliente: documento })
+      );
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.map((p) => p.id)).toContain(pedidoPrincipalId);
+    });
+
     it('pagina el listado y devuelve meta con total y conteos globales', async () => {
       const pendientes = await auth(
         request(app).get('/api/pedidos').query({ estado: 'pendiente' })
@@ -786,8 +830,8 @@ describe('Módulo de pedidos', () => {
   });
 
   describe('Reprogramación de entrega', () => {
-    it('guarda fechaCancelacion y reprograma para mañana pasando a Despachado', async () => {
-      const cancelado = await crearPedidoCancelado();
+    it('reprograma para los dos días siguientes a la entrega original', async () => {
+      const cancelado = await crearCanceladoConEntrega(0);
       expect(cancelado.fechaCancelacion).toBeTruthy();
       expect(cancelado.observacionesEntrega).toBe(
         'El cliente canceló la entrega de prueba.'
@@ -803,25 +847,42 @@ describe('Módulo de pedidos', () => {
         request(app).get('/api/pedidos').query({ estado: 'despachado' })
       );
       expect(despachados.body.data.map((p) => p.id)).toContain(cancelado.id);
+
+      const paraPasado = await crearCanceladoConEntrega(0);
+      const resPasado = await reprogramar(paraPasado.id, fechaISO(2));
+      expect(resPasado.status).toBe(200);
+      expect(resPasado.body.data.fechaEntrega).toBe(fechaISO(2));
     });
 
-    it('permite reprogramar para pasado mañana', async () => {
-      const cancelado = await crearPedidoCancelado();
+    it('si la entrega original fue ayer, solo permite mañana', async () => {
+      const cancelado = await crearCanceladoConEntrega(-1);
 
-      const res = await reprogramar(cancelado.id, fechaISO(2));
-      expect(res.status).toBe(200);
-      expect(res.body.data.estado.nombre).toBe('Despachado');
-      expect(res.body.data.fechaEntrega).toBe(fechaISO(2));
+      const manana = await reprogramar(cancelado.id, fechaISO(1));
+      expect(manana.status).toBe(200);
+      expect(manana.body.data.fechaEntrega).toBe(fechaISO(1));
+
+      const otro = await crearCanceladoConEntrega(-1);
+      const pasado = await reprogramar(otro.id, fechaISO(2));
+      expect(pasado.status).toBe(422);
+      expect(pasado.body.errors?.[0]?.campo).toBe('fechaEntrega');
     });
 
-    it('rechaza una fecha que no sea mañana o pasado mañana', async () => {
-      const cancelado = await crearPedidoCancelado();
+    it('rechaza fechas fuera de la ventana de la entrega original', async () => {
+      const cancelado = await crearCanceladoConEntrega(0);
 
       for (const dias of [0, 3]) {
         const res = await reprogramar(cancelado.id, fechaISO(dias));
         expect(res.status).toBe(422);
         expect(res.body.errors?.[0]?.campo).toBe('fechaEntrega');
       }
+    });
+
+    it('rechaza cuando ya no quedan fechas futuras', async () => {
+      const cancelado = await crearCanceladoConEntrega(-2);
+
+      const res = await reprogramar(cancelado.id, fechaISO(1));
+      expect(res.status).toBe(422);
+      expect(res.body.errors?.[0]?.campo).toBe('fechaEntrega');
     });
 
     it('rechaza reprogramar un pedido que no está Cancelado', async () => {

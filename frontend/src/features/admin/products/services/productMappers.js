@@ -13,6 +13,7 @@ export function mapProductoAdmin(producto) {
         id: imagen.id,
         url: imagen.url,
         orden: imagen.orden,
+        colorId: imagen.idColorGlaseado ?? null,
       }))
     : [];
 
@@ -34,28 +35,35 @@ export function mapProductosAdmin(productos) {
 
 /**
  * Agrega las imágenes al FormData. `imagenes` es la lista final en orden:
- * - { tipo: "existente", url }
- * - { tipo: "nueva", file }
- * Los archivos nuevos van en el campo "imagenes" y el orden final en
- * "ordenImagenes", usando tokens "nueva:N" para referenciarlos.
+ * - { tipo: "existente", url, colorId }
+ * - { tipo: "nueva", file, colorId }
+ * Los archivos nuevos van en el campo "imagenes"; el orden final en
+ * "ordenImagenes" (tokens "nueva:N") y el color de cada imagen en
+ * "coloresImagenes", en el mismo orden.
  */
 function appendImagenes(formData, datos) {
   if (!Array.isArray(datos.imagenes)) return;
 
   let indiceNueva = 0;
-  const orden = datos.imagenes
-    .map((imagen) => {
-      if (imagen?.tipo === "nueva" && imagen.file instanceof File) {
-        const token = `nueva:${indiceNueva}`;
-        formData.append("imagenes", imagen.file);
-        indiceNueva += 1;
-        return token;
-      }
-      return imagen?.url ?? "";
-    })
-    .filter(Boolean);
+  const orden = [];
+  const colores = [];
+
+  for (const imagen of datos.imagenes) {
+    if (imagen?.tipo === "nueva" && imagen.file instanceof File) {
+      orden.push(`nueva:${indiceNueva}`);
+      indiceNueva += 1;
+      formData.append("imagenes", imagen.file);
+    } else if (imagen?.url) {
+      orden.push(imagen.url);
+    } else {
+      continue;
+    }
+
+    colores.push(imagen?.colorId ?? null);
+  }
 
   formData.append("ordenImagenes", JSON.stringify(orden));
+  formData.append("coloresImagenes", JSON.stringify(colores));
 }
 
 /** Alta: multipart con una o varias fotos (el backend las guarda). */

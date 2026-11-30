@@ -181,15 +181,14 @@ INSERT INTO presentacion (id, cantidad_fresas, precio, estado) VALUES
     (4, 16, 75000.00,  TRUE),
     (5, 30, 130000.00, TRUE);
 
--- Colores de glaseado — de catalog/data/Colors.js
+-- Colores de glaseado — paleta vigente (6 colores)
 INSERT INTO colorGlaseado (id, nombre, codigo_hex, estado) VALUES
-    (1, 'Rosa',      '#EF818A', TRUE),
-    (2, 'Azul',      '#3B82F6', TRUE),
-    (3, 'Morado',    '#A855F7', TRUE),
-    (4, 'Amarillo',  '#FACC15', TRUE),
-    (5, 'Verde',     '#4ADE80', TRUE),
-    (6, 'Chocolate', '#3B2415', TRUE),
-    (7, 'Blanco',    '#FFFFFF', TRUE);
+    (7, 'Blanco',       '#F3EFE0', TRUE),
+    (6, 'Marrón',       '#93644B', TRUE),
+    (5, 'Verde Menta',  '#59C093', TRUE),
+    (1, 'Rosa Pastel',  '#E6839F', TRUE),
+    (2, 'Azul Celeste', '#64BFE8', TRUE),
+    (3, 'Lila',         '#C38FDD', TRUE);
 
 -- Municipios (precio de domicilio) — de cart/data/Shipping.js
 INSERT INTO municipio (id, nombre, precio_domicilio, estado) VALUES

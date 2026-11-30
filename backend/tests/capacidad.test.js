@@ -26,14 +26,14 @@ function fechaCorta(iso) {
   return `${dia}/${mes}/${anio}`;
 }
 
-const F2 = fechaISO(2);
-const F3 = fechaISO(3);
-const FECHAS = [F2, F3, ...[16, 17, 18, 19, 20].map(fechaISO)];
-const F16 = FECHAS[2];
-const F17 = FECHAS[3];
-const F18 = FECHAS[4];
-const F19 = FECHAS[5];
-const F20 = FECHAS[6];
+let F2;
+let F3;
+let F16;
+let F17;
+let F18;
+let F19;
+let F20;
+let FECHAS = [];
 
 describe('Módulo de capacidad diaria', () => {
   let tokenAdmin;
@@ -145,6 +145,24 @@ describe('Módulo de capacidad diaria', () => {
     expect(presentacion?.id).toBeGreaterThan(0);
     expect(municipio?.id).toBeGreaterThan(0);
     expect(color?.id).toBeGreaterThan(0);
+
+    // Usa fechas futuras sin fresas agendadas para que las expectativas no
+    // dependan de pedidos reales que ya existan en la base de datos.
+    const candidatas = Array.from({ length: 19 }, (_, i) => fechaISO(i + 2));
+    const meses = [...new Set(candidatas.map((fecha) => fecha.slice(0, 7)))];
+    const diasPorFecha = new Map();
+    for (const mes of meses) {
+      const res = await auth(request(app).get('/api/capacidad').query({ mes }));
+      expect(res.status).toBe(200);
+      for (const dia of res.body.data.dias) diasPorFecha.set(dia.fecha, dia);
+    }
+    const libres = candidatas.filter((fecha) => {
+      const dia = diasPorFecha.get(fecha);
+      return dia && !dia.bloqueado && Number(dia.fresasAgendadas) === 0;
+    });
+    expect(libres.length).toBeGreaterThanOrEqual(7);
+    [F2, F3, F16, F17, F18, F19, F20] = libres;
+    FECHAS = [F2, F3, F16, F17, F18, F19, F20];
 
     await Promise.all(FECHAS.map((fecha) => fijarTope(fecha)));
   });
@@ -277,7 +295,12 @@ describe('Módulo de capacidad diaria', () => {
   });
 
   it('los pedidos cancelados siguen ocupando cupo', async () => {
-    await fijarTope(F19, 12);
+    const dia = await auth(request(app).get(`/api/capacidad/${F19}`));
+    expect(dia.status).toBe(200);
+
+    const fresasPedido = Number(presentacion.cantidadFresas) * 2;
+    await fijarTope(F19, dia.body.data.fresasAgendadas + fresasPedido);
+
     const pedido = await crearPedidoOk({ fecha: F19, cantidad: 2 });
     await cambiarEstado(pedido.id, 'en_preparacion');
     await cambiarEstado(pedido.id, 'despachado');
@@ -319,10 +342,10 @@ describe('Módulo de capacidad diaria', () => {
   });
 
   it('valida el cupo al reprogramar un pedido cancelado', async () => {
-    await fijarTope(F2, 12);
-    await fijarTope(F3);
-    await crearPedidoOk({ fecha: F2, cantidad: 2 });
-    const cancelado = await crearPedidoOk({ fecha: F3, cantidad: 2 });
+    await fijarTope(F2);
+    await fijarTope(F3, 12);
+    await crearPedidoOk({ fecha: F3, cantidad: 2 });
+    const cancelado = await crearPedidoOk({ fecha: F2, cantidad: 2 });
     await cambiarEstado(cancelado.id, 'en_preparacion');
     await cambiarEstado(cancelado.id, 'despachado');
     await cambiarEstado(cancelado.id, 'cancelado');
@@ -330,7 +353,7 @@ describe('Módulo de capacidad diaria', () => {
     const res = await auth(
       request(app)
         .patch(`/api/pedidos/${cancelado.id}/reprogramar`)
-        .send({ fechaEntrega: F2 })
+        .send({ fechaEntrega: F3 })
     );
 
     expect(res.status).toBe(409);

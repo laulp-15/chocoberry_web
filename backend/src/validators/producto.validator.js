@@ -24,8 +24,9 @@ const imagenField = z
   .max(255, 'La ruta de la imagen no puede superar los 255 caracteres.')
   .optional();
 
-// Máximo de imágenes por producto (coincide con el CHECK de la tabla).
-const MAX_IMAGENES = 4;
+// Máximo de imágenes por producto: una por color de glaseado activo (coincide
+// con el CHECK de la tabla).
+const MAX_IMAGENES = 7;
 
 /**
  * Lista de rutas que puede llegar como arreglo (JSON) o como texto JSON
@@ -49,6 +50,39 @@ const rutasField = z.preprocess(
         .trim()
         .min(1, 'La ruta de la imagen no puede estar vacía.')
         .max(255, 'La ruta de la imagen no puede superar los 255 caracteres.')
+    )
+    .max(MAX_IMAGENES, `Puedes subir hasta ${MAX_IMAGENES} imágenes por producto.`)
+    .optional()
+);
+
+/**
+ * Color de glaseado de cada imagen, en paralelo a `ordenImagenes`. Puede llegar
+ * como arreglo (JSON) o texto JSON (multipart). `null` representa una imagen
+ * antigua sin color asignado.
+ */
+const coloresImagenesField = z.preprocess(
+  (valor) => {
+    if (typeof valor !== 'string') return valor;
+    const texto = valor.trim();
+    if (!texto) return undefined;
+    try {
+      return JSON.parse(texto);
+    } catch {
+      return valor;
+    }
+  },
+  z
+    .array(
+      z.preprocess(
+        (valor) => (valor === '' || valor === null ? null : valor),
+        z.coerce
+          .number({
+            invalid_type_error: 'El color de la imagen debe ser un id numérico.',
+          })
+          .int('El color de la imagen debe ser un id entero.')
+          .positive('El color de la imagen no es válido.')
+          .nullable()
+      )
     )
     .max(MAX_IMAGENES, `Puedes subir hasta ${MAX_IMAGENES} imágenes por producto.`)
     .optional()
@@ -82,6 +116,7 @@ export const crearProductoSchema = z
     imagen: imagenField,
     imagenesUrl: rutasField,
     ordenImagenes: rutasField,
+    coloresImagenes: coloresImagenesField,
     estado: booleanoFlexible.optional(),
     idCategoria: idCategoriaField,
     id_categoria: idCategoriaField,
@@ -100,6 +135,7 @@ export const actualizarProductoSchema = z.object({
   imagen: imagenField,
   imagenesUrl: rutasField,
   ordenImagenes: rutasField,
+  coloresImagenes: coloresImagenesField,
   idCategoria: idCategoriaField,
   id_categoria: idCategoriaField,
   categoria: z.string().trim().optional(),

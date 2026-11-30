@@ -428,6 +428,10 @@ export default function OrdersListPage() {
         const editable = isEditable(row);
         const saving = String(statusSavingId) === String(row.id);
         const rejectable = isRejectable(row);
+        const hasPendingReceipt = (row.comprobantes ?? []).some(
+          (comprobante) =>
+            String(comprobante.estado ?? "").toLowerCase() === "pendiente"
+        );
 
         return (
           <div className="table-actions">
@@ -459,11 +463,23 @@ export default function OrdersListPage() {
             )}
             <button
               type="button"
-              className="table-action-btn"
-              title="Ver y gestionar comprobantes"
+              className={`table-action-btn${hasPendingReceipt ? " has-pending" : ""}`}
+              title={
+                hasPendingReceipt
+                  ? "Hay un comprobante pendiente por revisar"
+                  : "Ver y gestionar comprobantes"
+              }
+              aria-label={
+                hasPendingReceipt
+                  ? "Ver comprobantes (hay uno pendiente por revisar)"
+                  : "Ver y gestionar comprobantes"
+              }
               onClick={() => handleOpenPayments(row)}
             >
               <i className="fa-solid fa-receipt" />
+              {hasPendingReceipt && (
+                <span className="table-action-dot" aria-hidden="true" />
+              )}
             </button>
             {canChangeStatus && (
               <button
@@ -515,7 +531,7 @@ export default function OrdersListPage() {
             </button>
           ) : undefined
         }
-        searchPlaceholder="Buscar por cliente..."
+        searchPlaceholder="Buscar por cliente o ID..."
         searchValue={searchTerm}
         onSearchChange={handleSearchChange}
         emptyMessage={emptyMessage}
