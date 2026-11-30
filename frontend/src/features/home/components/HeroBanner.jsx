@@ -1,5 +1,6 @@
 
 import { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import "./Home.css";
 
 const bannerImages = [
@@ -28,6 +29,7 @@ const bannerImages = [
 const AUTOPLAY_DELAY = 5000;
 
 export default function HeroBanner() {
+  const navigate = useNavigate();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -55,25 +57,14 @@ export default function HeroBanner() {
     return () => clearTimeout(timer);
   }, [currentIndex, paused, handleNext, totalImages]);
 
-  // Desplazamiento al catálogo
   const goToCatalog = () => {
-    const catalog = document.getElementById("catalogo");
-
-    if (!catalog) return;
-
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-
-    catalog.scrollIntoView({
-      behavior: reduceMotion ? "auto" : "smooth",
-      block: "start",
-    });
+    navigate("/productos");
   };
 
   return (
     <section
       className="full-width-carousel"
+      data-reveal
       aria-label="Banner principal"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -131,10 +122,6 @@ export default function HeroBanner() {
           onClick={goToCatalog}
         >
           Ver catálogo
-          <i
-            className="fa-solid fa-arrow-down"
-            aria-hidden="true"
-          />
         </button>
 
         {/* Indicadores */}

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import AuthLayout from "../components/AuthLayout";
 import AuthInput from "../components/AuthInput";
-import Navbar from "../../../shared/components/Navbar";
+import MoltenMetal from "../components/MoltenMetal";
 import { useAuth } from "../hooks/useAuth";
 import { validateEmail } from "../utils/validators";
 
@@ -59,13 +59,21 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <>
-      <Navbar />
-      <AuthLayout
-        variant="split"
-        image="/img/Login/imagen.png"
-        imageAlt="Caja de fresas cubiertas de chocolate Chocoberry"
-        title="¿Olvidaste tu contraseña?"
+    <AuthLayout
+      noNavbar
+      variant="split"
+      visualEffect={
+        <MoltenMetal
+          colors={["#471C26", "#E63946", "#FAD2E1"]}
+          coreColor="#FFF7FA"
+          backgroundColor="#471C26"
+          brightness={1.3}
+          haze={0.75}
+          speed={0.35}
+          dpr={1.5}
+        />
+      }
+      title="¿Olvidaste tu contraseña?"
         subtitle="No te preocupes, nos sucede a todos. Ingresa tu correo electrónico y te enviaremos un enlace para recuperarla."
         footer={
           <Link to="/login" className="auth-back-link">
@@ -127,6 +135,5 @@ export default function ForgotPasswordPage() {
           </form>
         )}
       </AuthLayout>
-    </>
   );
 }

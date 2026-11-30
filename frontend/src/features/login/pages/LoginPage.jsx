@@ -11,7 +11,7 @@ import {
 import AuthLayout from "../components/AuthLayout";
 import AuthInput from "../components/AuthInput";
 import GoogleButton from "../components/GoogleButton";
-import Navbar from "../../../shared/components/Navbar";
+import MoltenMetal from "../components/MoltenMetal";
 import {
   canEnterPanel,
   firstAllowedAdminPath,
@@ -193,14 +193,23 @@ export default function LoginPage() {
   const isDisabled = loading || isLocked;
 
   return (
-    <>
-      <Navbar />
-      <AuthLayout
-        variant="split"
-        image="/img/Login/IMG_0516.jpg"
-        imageAlt="Fresas cubiertas de chocolate Chocoberry"
-        title="¡Bienvenido!"
-        subtitle="Inicia sesión para continuar"
+    <AuthLayout
+      noNavbar
+      backTo="/"
+      variant="split"
+      visualEffect={
+        <MoltenMetal
+          colors={["#471C26", "#E63946", "#FAD2E1"]}
+          coreColor="#FFF7FA"
+          backgroundColor="#471C26"
+          brightness={1.3}
+          haze={0.75}
+          speed={0.35}
+          dpr={1.5}
+        />
+      }
+      title="¡Bienvenido!"
+      subtitle="Inicia sesión para continuar"
         footer={
           <>
             ¿No tienes cuenta?{" "}
@@ -348,7 +357,6 @@ export default function LoginPage() {
           <GoogleButton />
         </form>
       </AuthLayout>
-    </>
   );
 }
 
