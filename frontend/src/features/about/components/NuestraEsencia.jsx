@@ -40,12 +40,8 @@ function EsenciaCard({ icon, title, desc, index }) {
           visible ? "reveal-visible" : ""
         }`}
         style={{ transitionDelay: `${index * 120}ms` }}
-      >
-        <span className="esencia-card-number">
-          0{index + 1}
-        </span>
-
-        <div className="esencia-card-icon">
+        >
+          <div className="esencia-card-icon">
           <i className={`fa-solid ${icon}`} aria-hidden="true" />
         </div>
 
@@ -70,7 +66,6 @@ export default function NuestraEsencia() {
 
         <div className="esencia-heading">
           <span className="esencia-eyebrow">
-            <i className="fa-solid fa-heart" aria-hidden="true" />
             Nuestra esencia
           </span>
 

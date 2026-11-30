@@ -196,6 +196,9 @@ export default function ProductDetail() {
           </div>
           <div className="col-12 col-lg-6 detail-info-col">
             <div className="product-info">
+              {producto.catLabel && (
+                <div className="product-badge">{producto.catLabel}</div>
+              )}
               <h1 className="product-title">{producto.name}</h1>
               <div className="product-price">{formatPrice(currentPrice)}</div>
               <hr className="product-divider" />

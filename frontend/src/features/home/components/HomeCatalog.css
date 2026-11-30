@@ -118,6 +118,32 @@
   .home-catalog__footer { justify-content: center; text-align: center; }
 }
 
+@media (max-width: 520px) {
+  .home-catalog .rail {
+    --rail-per-view: 2;
+    --rail-gap: 0.65rem;
+  }
+
+  .home-catalog .product-body {
+    padding: 12px 10px 14px;
+  }
+
+  .home-catalog .product-name {
+    min-height: 36px;
+    font-size: 14px;
+    line-height: 18px;
+  }
+
+  .home-catalog .product-price {
+    font-size: 15px;
+  }
+
+  .home-catalog .btn-detail.MuiButton-root {
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .home-catalog__item,
   .home-catalog__skeleton { animation: none; opacity: 1; }

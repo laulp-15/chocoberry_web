@@ -82,7 +82,7 @@ export default function HomeCatalog({
   };
 
   return (
-    <section id="catalogo" className="home-catalog">
+    <section id="catalogo" className="home-catalog" data-reveal>
       
 
       {renderBody()}

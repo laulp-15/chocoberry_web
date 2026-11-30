@@ -104,7 +104,7 @@ function NavbarContent() {
         {/* LOGO */}
         <Link to="/" className="navbar-logo" onClick={closeMenu}>
           <img
-            src={isDarkMode ? '/img/Logo/LogoDark_2.png' : '/img/Logo/LogoLight_2.png'}
+            src={isDarkMode ? '/img/Logo/wordmark_dark.png' : '/img/Logo/wordmark_light.png'}
             alt="ChocoBerry Logo"
           />
         </Link>

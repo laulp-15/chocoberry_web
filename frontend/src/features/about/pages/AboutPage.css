@@ -1,8 +1,8 @@
 /* src/features/about/pages/AboutPage.css */
 
 .about-page {
-  --font-display: "Playfair Display", "Georgia", serif;
-  --font-body: "Poppins", sans-serif;
+  --font-display: "Poppins", "Segoe UI", sans-serif;
+  --font-body: "Poppins", "Segoe UI", sans-serif;
 
   font-family: var(--font-body);
   color: var(--texto);

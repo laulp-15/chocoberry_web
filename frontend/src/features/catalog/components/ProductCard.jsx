@@ -17,7 +17,7 @@ import "./ProductCard.css";
  * @param {(product: object) => void} [props.onViewDetail]
  */
 export default function ProductCard({ product, minPrice = 0, onViewDetail }) {
-  const { name, catLabel, desc, image } = product;
+  const { name, image } = product;
 
   return (
     <div className="product-card">
@@ -29,9 +29,7 @@ export default function ProductCard({ product, minPrice = 0, onViewDetail }) {
         )}
       </div>
       <div className="product-body">
-        <div className="product-category">{catLabel}</div>
         <div className="product-name">{name}</div>
-        <div className="product-desc">{desc}</div>
         {minPrice > 0 && (
           <div className="product-price">Desde {formatPrice(minPrice)}</div>
         )}

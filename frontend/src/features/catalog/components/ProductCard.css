@@ -169,70 +169,20 @@
 
 
 /* =========================================================
-   CATEGORÍA
-   ========================================================= */
-
-.product-category {
-  align-self: flex-start;
-
-  display: inline-flex;
-
-  padding: 4px 9px;
-
-  margin-bottom: 8px;
-
-  border-radius: 999px;
-
-  background: var(--secundario-1);
-
-  color: var(--primario);
-
-  font-size: 9px;
-  font-weight: 600;
-
-  letter-spacing: 0.04em;
-
-  text-transform: uppercase;
-
-  transition:
-    transform 0.25s ease,
-    background 0.25s ease;
-}
-
-
-.product-card:hover .product-category {
-  transform: translateY(-2px);
-  background: var(--secundario-2);
-}
-
-/* ============================================================
-   MODO OSCURO - ProductCard category chip
-   ============================================================ */
-[data-theme="dark"] .product-category {
-  background: var(--secundario-2);       /* #4A303B - rosa profundo */
-  color: var(--primario-claro);          /* #EF818A - carmesí claro */
-  border: 1px solid var(--primario-claro); /* borde sutil para definición */
-}
-
-[data-theme="dark"] .product-card:hover .product-category {
-  background: var(--secundario-1);       /* #6B4655 - rosa oscuro hover */
-  color: var(--primario-claro);
-  border-color: var(--primario-claro);
-}
-
-
-/* =========================================================
    NOMBRE
    ========================================================= */
 
 .product-name {
+  min-height: 44px;
+    text-align: center;
+
   font-size: 17px;
 
   font-weight: 700;
 
   line-height: 22px;
 
-  margin-bottom: 5px;
+  margin-bottom: 8px;
 
   color: var(--texto);
 
@@ -246,46 +196,18 @@
 
 
 /* =========================================================
-   DESCRIPCIÓN
-   ========================================================= */
-
-.product-desc {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-
-  overflow: hidden;
-  text-overflow: ellipsis;
-
-  font-size: 13px;
-
-  line-height: 20px;
-
-  color: var(--texto-muted);
-
-  margin-bottom: 12px;
-}
-
-
-/* =========================================================
    PRECIO
    ========================================================= */
 
+
 .product-price {
   font-size: 19px;
-
   font-weight: 700;
-
   color: var(--primario);
-
-  margin-bottom: 14px;
-
+  margin-bottom: 12px;
   margin-top: auto;
-
-  transition:
-    transform 0.25s ease;
+  text-align: center;
 }
-
 
 .product-card:hover .product-price {
   transform: translateX(2px);
@@ -419,7 +341,6 @@
   .product-image img,
   .product-image-overlay,
   .product-image-overlay span,
-  .product-category,
   .product-name,
   .product-price,
   .btn-detail.MuiButton-root,

@@ -52,25 +52,6 @@
   text-align: center;
 }
 
-.catalog-hero-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 14px;
-  margin-bottom: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  border-radius: 50px;
-  color: #FFFFFF;
-  background: rgba(0, 0, 0, 0.35); /* Fondo sutil translúcido solo para la etiqueta */
-  font-size: 14px;
-  font-weight: 500;
-  backdrop-filter: blur(6px);
-}
-
-.catalog-hero-tag i {
-  color: var(--primario-claro);
-}
-
 /* Título con sombra marcada para que resalte sobre cualquier foto */
 .catalog-hero-title {
   margin: 0 0 12px;
@@ -105,9 +86,15 @@
 
 .product-col {
   margin-bottom: 28px;
+}
+
+.catalog-page [data-reveal]:not(.is-revealed) {
   opacity: 0;
-  transform: translateY(16px);
-  animation: catalogFadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.catalog-page [data-reveal].is-revealed {
+  animation: catalogReveal 0.72s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: var(--reveal-delay, 0ms);
 }
 
 .empty-state {
@@ -138,22 +125,48 @@
   border-color: var(--borde) !important;
 }
 
-@keyframes catalogFadeUp {
+@keyframes catalogReveal {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(34px) scale(0.97);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 576px) {
+  .product-col {
+    margin-bottom: 18px;
+    padding-right: 6px;
+    padding-left: 6px;
+  }
+
+  .product-col .product-body {
+    padding: 12px 10px 14px;
+  }
+
+  .product-col .product-name {
+    min-height: 36px;
+    font-size: 14px;
+    line-height: 18px;
+  }
+
+  .product-col .product-price {
+    font-size: 15px;
+  }
+
+  .product-col .btn-detail.MuiButton-root {
+    padding: 8px 10px;
+    font-size: 11px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .catalog-hero-title,
   .catalog-hero-subtitle,
-  .product-col,
-  .empty-state {
+  .catalog-page [data-reveal] {
     animation: none;
     opacity: 1;
     transform: none;

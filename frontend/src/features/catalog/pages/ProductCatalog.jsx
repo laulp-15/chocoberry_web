@@ -5,10 +5,12 @@ import SearchBar from "../components/SearchBar";
 import CategoryChips from "../components/CategoryChips";
 import ProductCard from "../components/ProductCard";
 import useCatalogo from "../hooks/useCatalogo";
+import useScrollReveal from "../../../shared/hooks/useScrollReveal";
 import "./ProductCatalog.css";
 
 export default function ProductCatalog() {
   const navigate = useNavigate();
+  const revealRef = useScrollReveal();
   const { productos, categorias, minPrice, loading, error, reload } = useCatalogo();
 
   const [activeCategory, setActiveCategory] = useState("todas");
@@ -28,17 +30,12 @@ export default function ProductCatalog() {
   };
 
   return (
-    <div className="catalog-page">
+    <div className="catalog-page" ref={revealRef}>
 
       <div className="catalog-hero">
         <div className="catalog-hero-overlay"></div>
 
-        <div className="catalog-hero-inner">
-          <span className="catalog-hero-tag">
-            <i className="fa-solid fa-heart" aria-hidden="true"></i>
-            Hecho para compartir
-          </span>
-
+        <div className="catalog-hero-inner" data-reveal>
           <h1 className="catalog-hero-title">
             Nuestros productos
           </h1>
@@ -52,21 +49,25 @@ export default function ProductCatalog() {
       </div>
 
       <div className="container catalog-wrap">
-        <SearchBar
-          value={query}
-          onChange={setQuery}
-          filterActive={filterOpen}
-          onFilterClick={() => setFilterOpen((open) => !open)}
-        />
+        <div data-reveal>
+          <SearchBar
+            value={query}
+            onChange={setQuery}
+            filterActive={filterOpen}
+            onFilterClick={() => setFilterOpen((open) => !open)}
+          />
+        </div>
 
-        <CategoryChips
-          categories={categorias}
-          activeCategory={activeCategory}
-          onChange={setActiveCategory}
-        />
+        <div data-reveal>
+          <CategoryChips
+            categories={categorias}
+            activeCategory={activeCategory}
+            onChange={setActiveCategory}
+          />
+        </div>
 
         {error ? (
-          <div className="empty-state">
+          <div className="empty-state" data-reveal>
             <i className="fa-solid fa-triangle-exclamation" />
             {error}
             <button type="button" className="catalog-retry" onClick={reload}>
@@ -74,7 +75,7 @@ export default function ProductCatalog() {
             </button>
           </div>
         ) : loading ? (
-          <div className="empty-state">
+          <div className="empty-state" data-reveal>
             <i className="fa-solid fa-spinner fa-spin" />
             Cargando productos...
           </div>
@@ -83,8 +84,11 @@ export default function ProductCatalog() {
             {filteredProducts.map((product, index) => (
               <div
                 key={product.id}
-                className="col-12 col-sm-6 col-lg-3 product-col"
-                style={{ animationDelay: `${Math.min(index, 8) * 60}ms` }}
+                className="col-6 col-sm-6 col-lg-3 product-col"
+                data-reveal
+                style={{
+                  "--reveal-delay": `${Math.min(index, 8) * 60}ms`,
+                }}
               >
                 <ProductCard
                   product={product}
@@ -95,7 +99,7 @@ export default function ProductCatalog() {
             ))}
           </div>
         ) : (
-          <div className="empty-state">
+          <div className="empty-state" data-reveal>
             <i className="fa-solid fa-magnifying-glass" />
             No encontramos productos con ese filtro.
           </div>
