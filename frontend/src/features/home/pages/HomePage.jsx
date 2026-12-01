@@ -15,6 +15,7 @@ import HomeBackdrop from "../components/HomeBackdrop";
 import HomeCatalog from "../components/HomeCatalog";
 import HomeSocialRail from "../components/HomeSocialRail";
 import OrderSteps from "../components/OrderSteps";
+import PackagingShowcase from "../components/PackagingShowcase";
 import useScrollReveal from "../../../shared/hooks/useScrollReveal";
 import "../components/Home.css";
 
@@ -70,6 +71,8 @@ export default function HomePage() {
           error={catalogo.error}
           reload={catalogo.reload}
         />
+
+        <PackagingShowcase />
 
         {/* ============ 4. PASOS PARA HACER EL PEDIDO ============ */}
         <OrderSteps />

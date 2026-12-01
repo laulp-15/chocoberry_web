@@ -1,6 +1,8 @@
 /* Footer.css */
 
 .footer {
+  position: relative;
+  z-index: 1;
   background-color: #271717;
   color: #ffffff;
   padding-top: 3rem;

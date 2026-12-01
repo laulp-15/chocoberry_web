@@ -1,0 +1,113 @@
+.packaging-showcase {
+  margin: 0 0 4.5rem;
+}
+
+.packaging-showcase__grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.packaging-showcase__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1rem 1rem 1.15rem;
+  border: 1px solid var(--borde);
+  border-radius: 22px;
+  background: linear-gradient(160deg, var(--bg-card) 0%, var(--secundario-3) 100%);
+  box-shadow: 0 16px 34px -28px rgba(42, 35, 29, 0.35);
+  transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
+}
+
+.packaging-showcase__card:hover {
+  transform: translateY(-6px);
+  border-color: var(--primario-claro);
+  box-shadow: 0 22px 42px -28px rgba(42, 35, 29, 0.45);
+}
+
+.packaging-showcase__image-wrap {
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--secundario-2);
+}
+
+.packaging-showcase__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.45s ease;
+}
+
+.packaging-showcase__card:hover .packaging-showcase__image {
+  transform: scale(1.04);
+}
+
+.packaging-showcase__label {
+  margin: 0;
+  color: var(--texto);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+[data-theme="dark"] .packaging-showcase__card {
+  background: linear-gradient(160deg, var(--bg-card) 0%, var(--secundario-3) 100%);
+}
+
+@media (max-width: 1100px) {
+  .packaging-showcase__grid {
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding: 0.25rem 0.25rem 1rem;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .packaging-showcase__grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .packaging-showcase__card {
+    flex: 0 0 180px;
+    scroll-snap-align: start;
+  }
+}
+
+@media (max-width: 640px) {
+  .packaging-showcase {
+    margin-bottom: 3.5rem;
+  }
+
+  .packaging-showcase__grid {
+    gap: 0.75rem;
+  }
+
+  .packaging-showcase__card {
+    flex-basis: 150px;
+    padding: 0.85rem 0.85rem 1rem;
+  }
+
+  .packaging-showcase__label {
+    font-size: 0.98rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .packaging-showcase__card,
+  .packaging-showcase__image {
+    transition: none;
+  }
+
+  .packaging-showcase__card:hover,
+  .packaging-showcase__card:hover .packaging-showcase__image {
+    transform: none;
+  }
+}

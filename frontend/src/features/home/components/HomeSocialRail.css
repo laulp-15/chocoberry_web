@@ -1,8 +1,8 @@
 .home-social-rail {
   position: fixed;
   right: 18px;
-  top: 50%;
-  z-index: 900;
+  top: 62%;
+  z-index: 950;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -43,18 +43,7 @@
 
 @media (max-width: 768px) {
   .home-social-rail {
-    right: 10px;
-    top: auto;
-    bottom: 78px;
-    gap: 8px;
-    transform: none;
-  }
-
-  .home-social-rail a {
-    width: 40px;
-    height: 40px;
-    font-size: 17px;
-    box-shadow: 0 8px 18px rgba(71, 28, 38, 0.3);
+    display: none;
   }
 }
 

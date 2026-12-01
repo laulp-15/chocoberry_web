@@ -1,8 +1,9 @@
+import { createPortal } from "react-dom";
 import { SOCIAL_LINKS } from "../../../shared/constants/socialLinks";
 import "./HomeSocialRail.css";
 
 export default function HomeSocialRail() {
-  return (
+  return createPortal(
     <aside className="home-social-rail" aria-label="Redes sociales">
       {SOCIAL_LINKS.map((social) => (
         <a
@@ -16,6 +17,7 @@ export default function HomeSocialRail() {
           <i className={social.icon} />
         </a>
       ))}
-    </aside>
+    </aside>,
+    document.body
   );
 }
