@@ -200,7 +200,7 @@ export default function ProductDetail() {
                 <div className="product-badge">{producto.catLabel}</div>
               )}
               <h1 className="product-title">{producto.name}</h1>
-              <div className="product-price">{formatPrice(currentPrice)}</div>
+              <div className="product-detail-price">{formatPrice(currentPrice)}</div>
               <hr className="product-divider" />
 
               <ProductDescription key={producto.id} text={producto.desc} />

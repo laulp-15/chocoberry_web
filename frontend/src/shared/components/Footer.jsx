@@ -151,13 +151,6 @@ export default function Footer() {
             </div>
           </FooterSection>
 
-          <div className="footer-social-contact-mobile">
-            <h5 className="footer-subtitle footer-subtitle-contact">
-              Síguenos
-            </h5>
-            <SocialLinks />
-          </div>
-
           {/* 4. HORARIOS */}
           <FooterSection
             id="horarios"
@@ -194,6 +187,13 @@ export default function Footer() {
               <li>Mariana Cardona M.</li>
             </ul>
           </FooterSection>
+
+          <div className="footer-social-contact-mobile">
+            <h5 className="footer-subtitle footer-subtitle-contact">
+              Síguenos
+            </h5>
+            <SocialLinks />
+          </div>
         </div>
 
         {/* DERECHOS DE AUTOR */}

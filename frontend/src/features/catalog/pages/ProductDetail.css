@@ -52,11 +52,13 @@
   margin-bottom: 6px;
 }
 
-.product-price {
+.product-detail-price {
   font-size: 22px;
   font-weight: 700;
   line-height: 28px;
   color: var(--primario-oscuro);
+  text-align: left;
+  margin-top: 0;
 }
 
 .product-divider {

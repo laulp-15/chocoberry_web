@@ -1,7 +1,7 @@
 
 // src/features/about/components/NuestraEsencia.jsx
 
-import React from "react";
+
 import useScrollReveal from "../hooks/useScrollReveal";
 
 import "./NuestraEsencia.css";

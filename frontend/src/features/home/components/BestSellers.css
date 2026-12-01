@@ -21,25 +21,6 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 
-.best-sellers__rank {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  z-index: 2;
-  width: 34px;
-  height: 34px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--primario);
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 0.95rem;
-  box-shadow: 0 4px 10px rgba(230, 57, 70, 0.4);
-  pointer-events: none;
-}
-
 .best-sellers__skeleton {
   height: 380px;
   border-radius: 18px;

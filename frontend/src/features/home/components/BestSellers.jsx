@@ -33,9 +33,6 @@ export default function BestSellers({ productos, minPrice, loading, error }) {
                 className="best-sellers__item"
                 style={{ animationDelay: `${index * 90}ms` }}
               >
-                <span className="best-sellers__rank" aria-label={`Puesto ${index + 1}`}>
-                  {index + 1}
-                </span>
                 <ProductCard
                   product={product}
                   minPrice={minPrice}
