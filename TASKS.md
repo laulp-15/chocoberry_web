@@ -1,0 +1,707 @@
+# TASKS.md — ChocoBerry | QuickPy Cart
+
+**Etapa SDD:** planificación de tareas e implementación
+**Propósito:** dividir el plan en tareas pequeñas, ordenadas y verificables.
+
+| Campo | Valor |
+| --- | --- |
+| Proyecto | ChocoBerry — QuickPy Cart |
+| Versión | 1.0 |
+| Responsable | Laura, Mariana y Ana María (equipo QuickPy Cart) |
+| Fecha | 2026-12-02 |
+| Estado | Borrador |
+
+## 1. Objetivo
+
+Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos abandonados y, mediante el backend Express, envía hasta 3 recordatorios por correo con Brevo) en tareas pequeñas, ordenadas y verificables, cada una ligada a los requisitos de PROJECT_SPEC.md (v1.5) y a las fases de PLAN.md (v1.0), sin alterar pedidos, ventas, entregas, usuarios ni autenticación existentes.
+
+## 2. Reglas de ejecución
+
+- Leer CONSTITUTION.md, PROJECT_SPEC.md y PLAN.md.
+- Seguir el orden y las dependencias entre tareas.
+- Implementar una tarea verificable a la vez.
+- No agregar funcionalidades no especificadas.
+- Ejecutar y registrar las pruebas disponibles.
+- Marcar una tarea completa solo con evidencia.
+- Python nunca se conecta a MySQL ni maneja credenciales de correo: solo habla con los endpoints de Express.
+- Cada integrante trabaja en su rama `feature/` creada desde `develop` e integra con Pull Request revisado por otra persona; nada directo a `main` ni `develop`.
+- Solo se tocan archivos nuevos de QuickPy Cart y los cambios mínimos autorizados (usuarios: 2 campos y casilla, registro, «Mis datos», carrito de React, vaciado al confirmar pedido).
+- Sin datos personales (correos, nombres, direcciones) en logs ni credenciales en el código.
+
+## 3. Estados
+
+- **Pendiente:** aún no iniciada.
+- **En progreso:** en desarrollo.
+- **Bloqueada:** no puede continuar.
+- **En revisión:** requiere validación.
+- **Completada:** cumple el criterio y tiene evidencia.
+
+### 3.1 Reparto de responsabilidades
+
+| Rol | Alcance | Rama sugerida |
+| --- | --- | --- |
+| Integrante 1 — Servicio Python | Estructura `quickpy_cart/`, planificador, detección de carritos abandonados (lado Python), cliente HTTP, workflow de GitHub Actions | `feature/reminder-service`, `feature/github-actions-workflow` |
+| Integrante 2 — Backend y BD | Endpoints Express, consultas, migraciones, correo con Brevo, integración con Python | `feature/cart-persistence`, `feature/reminder-email` |
+| Integrante 3 — Frontend y pruebas | Módulo del carrito en React, casilla y vista de baja, validación funcional y pruebas de integración | `feature/unsubscribe-flow` |
+
+> Los nombres de las personas se asignan a cada rol en la tabla de la sección 10.
+
+## 4. Fase 1 — Preparación
+
+### T01 — Aprobar decisiones pendientes del plan
+
+- **Objetivo:** cerrar los puntos abiertos de PLAN.md §15 antes de escribir código.
+- **Resultado esperado:** decisiones registradas y aprobadas por el equipo.
+- **Requisitos relacionados:** PLAN §8 y §15; RNF-04
+- **Archivos afectados:** PLAN.md
+- **Dependencias:** Ninguna
+- **Responsable:** Todo el equipo
+- **Estado:** Pendiente
+
+**Actividades:**
+
+- [ ] Aprobar las dependencias adicionales `tzdata` y `pytest-cov` (solo en `quickpy_cart/`).
+- [ ] Decidir las llaves foráneas: `recordatorioCarrito.id_carrito` con `ON DELETE SET NULL`; las de `productoCarrito` hacia producto, presentación y color sin bloquear borrar o desactivar.
+- [ ] Marcar como cumplidos los criterios pendientes de PLAN.md §15.
+
+**Criterio de finalización:** los tres puntos pendientes de PLAN.md §15 aparecen marcados `[x]`.
+
+**Evidencia:** PLAN.md actualizado y commit.
+
+---
+
+### T02 — Crear la estructura del servicio Python
+
+- **Objetivo:** dejar listo el entorno del servicio.
+- **Resultado esperado:** carpeta `quickpy_cart/` con la estructura del plan, entorno virtual y dependencias fijas.
+- **Requisitos relacionados:** RNF-04, RNF-05; CONSTITUTION §4 y §6
+- **Archivos afectados:** `quickpy_cart/app/` (`__init__.py`, `main.py`, `config.py`, `schedule_rules.py`, `backend_client.py`, `reminder_runner.py`, `log_setup.py`), `quickpy_cart/tests/`, `quickpy_cart/requirements.txt`, `quickpy_cart/.env.example`, `.gitignore`
+- **Dependencias:** T01
+- **Responsable:** Integrante 1
+- **Estado:** Pendiente
+
+**Actividades:**
+
+- [ ] Crear la carpeta, el entorno virtual y los archivos vacíos (snake_case).
+- [ ] Escribir `requirements.txt` con versiones fijas (APScheduler 3.x, Requests 2.x, python-dotenv 1.x, pytest 8.x, tzdata, pytest-cov).
+- [ ] Crear `.env.example` sin valores reales y añadir `.env` al `.gitignore`.
+
+**Criterio de finalización:** `pip install -r requirements.txt` funciona en un entorno limpio y `.env` no aparece en `git status`.
+
+**Evidencia:** commit y captura de la instalación.
+
+---
+
+### T03 — Escribir y aplicar la migración de base de datos
+
+- **Objetivo:** crear la persistencia necesaria sin tocar otras tablas.
+- **Resultado esperado:** tablas `carrito`, `productoCarrito`, `recordatorioCarrito` y dos campos nuevos en `usuario` aplicados en desarrollo.
+- **Requisitos relacionados:** RF-01, RF-04, RF-06, RF-07; RN-12; RNF-02
+- **Archivos afectados:** `database/` (solo la migración de QuickPy Cart)
+- **Dependencias:** T01
+- **Responsable:** Integrante 2
+- **Estado:** Pendiente
+
+**Actividades:**
+
+- [ ] Crear `carrito` (id, id_usuario único, fecha_ultima_modificacion en UTC).
+- [ ] Crear `productoCarrito` con la personalización de `productoPedido` y sin precios.
+- [ ] Crear `recordatorioCarrito` con unicidad por carrito + número + fecha de modificación.
+- [ ] Agregar `acepta_recordatorios` (falso por defecto) y `fecha_cambio_recordatorios` a `usuario`.
+- [ ] Aplicar las llaves foráneas decididas en T01.
+
+**Criterio de finalización:** la migración se aplica y se revierte sin errores y no altera datos ni tablas existentes.
+
+**Evidencia:** script de migración y captura de las tablas creadas.
+
+---
+
+### T04 — Configurar GitHub, Secrets, Variables y ramas
+
+- **Objetivo:** preparar el repositorio y la configuración sensible.
+- **Resultado esperado:** ramas `feature/` creadas y parámetros definidos fuera del código.
+- **Requisitos relacionados:** RNF-04; CONSTITUTION §6 y §8
+- **Archivos afectados:** configuración del repositorio en GitHub
+- **Dependencias:** T01
+- **Responsable:** Integrante 1
+- **Estado:** Pendiente
+
+**Actividades:**
+
+- [ ] Crear las ramas `feature/` desde `develop` para cada integrante.
+- [ ] Definir los Secrets `QUICKPY_BACKEND_URL` y `QUICKPY_SERVICE_KEY`.
+- [ ] Definir las Variables `REMINDER_1_HOURS`, `REMINDER_2_HOURS`, `REMINDER_3_HOURS`, `SEND_START_HOUR`, `SEND_END_HOUR`, `DAILY_EMAIL_LIMIT` y `CART_RETENTION_DAYS`.
+
+**Criterio de finalización:** secrets y variables existen y no hay credenciales en el repositorio.
+
+**Evidencia:** captura de la configuración (sin mostrar valores secretos) y lista de ramas.
+
+## 5. Fase 2 — Desarrollo del núcleo
+
+### T05 — Guardar y cargar el carrito en el backend
+
+- **Objetivo:** que el backend sea la fuente de verdad del carrito.
+- **Resultado esperado:** `GET /carrito` y `PUT /carrito` funcionando para clientes con sesión; el carrito se vacía al confirmar el pedido.
+- **Requisitos relacionados:** RF-01; CA-04, CA-17; CP-22
+- **Archivos afectados:** `backend/` (rutas, controlador y servicio nuevos de carrito); cambio mínimo en la confirmación de pedido
+- **Dependencias:** T03
+- **Responsable:** Integrante 2
+- **Estado:** Pendiente
+
+**Actividades:**
+
+- [ ] Crear los endpoints protegidos con la sesión existente.
+- [ ] Validar producto, presentación y cantidad positiva.
+- [ ] Guardar la fecha de última modificación en UTC en cada cambio.
+- [ ] Vaciar el carrito al confirmar el pedido sin alterar el flujo de pedidos.
+- [ ] Ejecutar la prueba correspondiente.
+
+**Criterio de finalización:** un carrito guardado se recupera igual y su fecha cambia con cada modificación.
+
+**Evidencia:** respuestas de los endpoints y prueba CP-22 (parte backend).
+
+---
+
+### T06 — Proteger los endpoints con la clave de servicio
+
+- **Objetivo:** que solo el servicio Python llame a los endpoints `/quickpy/....`
+- **Resultado esperado:** middleware que rechaza solicitudes sin clave válida.
+- **Requisitos relacionados:** RNF-02; CA-09; CP-12
+- **Archivos afectados:** `backend/` (middleware nuevo)
+- **Dependencias:** T03
+- **Responsable:** Integrante 2
+- **Estado:** Pendiente
+
+**Actividades:**
+
+- [ ] Leer la clave desde variables de entorno.
+- [ ] Compararla con `crypto.timingSafeEqual`.
+- [ ] Responder «no autorizado» sin devolver datos.
+
+**Criterio de finalización:** sin clave o con clave errónea la respuesta es «no autorizado».
+
+**Evidencia:** prueba con Supertest (CP-12).
+
+---
+
+### T07 — Endpoint de carritos elegibles
+
+- **Objetivo:** que el backend decida a quién escribir.
+- **Resultado esperado:** `GET /quickpy/carritos-elegibles` devuelve `id_carrito` y `numero_recordatorio`.
+- **Requisitos relacionados:** RF-02; RN-01 a RN-06, RN-09, RN-11, RN-13; CA-01 a CA-04, CA-13, CA-18, CA-27
+- **Archivos afectados:** `backend/` (ruta, controlador y servicio de elegibilidad)
+- **Dependencias:** T05, T06
+- **Responsable:** Integrante 2
+- **Estado:** Pendiente
+
+**Actividades:**
+
+- [ ] Filtrar clientes activos, con correo válido y autorización vigente.
+- [ ] Exigir al menos un producto activo (producto, presentación y categoría).
+- [ ] Aplicar umbrales de 5 h, 72 h y 7 días desde la última modificación.
+- [ ] Excluir carritos con pedido posterior (RN-06) y respetar 1 recordatorio por 24 h (RN-09).
+- [ ] Devolver solo el umbral más alto y marcar los anteriores como omitidos (RN-11).
+- [ ] Incluir los fallidos reintentables.
+
+**Criterio de finalización:** un carrito de 4 h 59 min no aparece y uno de 5 h 01 min sí (CP-24, CP-25).
+
+**Evidencia:** informe de Jest/Supertest y respuesta del endpoint.
+
+---
+
+### T08 — Endpoint de solicitud de envío con validación y registro
+
+- **Objetivo:** validar de nuevo en el momento del envío y registrar el resultado.
+- **Resultado esperado:** `POST /quickpy/recordatorios` registra `pendiente` y luego `enviado`, `fallido` u `omitido`.
+- **Requisitos relacionados:** RF-04, RF-05; RN-10, RN-13; CA-07, CA-08, CA-14, CA-20, CA-24; CP-05, CP-06, CP-19, CP-20, CP-27
+- **Archivos afectados:** `backend/` (ruta, controlador y servicio de recordatorios)
+- **Dependencias:** T07
+- **Responsable:** Integrante 2
+- **Estado:** Pendiente
+
+**Actividades:**
+
+- [ ] Revalidar carrito sin cambios, sin pedido posterior y cliente apto.
+- [ ] Registrar `pendiente` antes de enviar; la unicidad evita duplicados.
+- [ ] Manejar hasta 3 intentos, fallo permanente y pendientes de más de 30 minutos.
+- [ ] Registrar omisiones con su motivo.
+- [ ] Responder estado, motivo y `limite_alcanzado`.
+
+**Criterio de finalización:** dos solicitudes simultáneas del mismo carrito producen un solo correo.
+
+**Evidencia:** pruebas CP-06, CP-19, CP-20, CP-27 y registros de `recordatorioCarrito`.
+
+---
+
+### T09 — Correo del recordatorio y envío con Brevo
+
+- **Objetivo:** armar y enviar el correo con el servicio de correo existente.
+- **Resultado esperado:** correo en español, HTML y texto plano, sin fotos, enviado con Brevo respetando el límite diario.
+- **Requisitos relacionados:** RF-03; RNF-01, RNF-03; RN-08; CA-05, CA-10, CA-19, CA-22; CP-03, CP-26, CP-29
+- **Archivos afectados:** `backend/` (plantilla y servicio de correo nuevos; reutilizar el servicio de Brevo existente)
+- **Dependencias:** T08
+- **Responsable:** Integrante 2
+- **Estado:** Pendiente
+
+**Actividades:**
+
+- [ ] Crear la plantilla con nombre, productos (presentación, cantidad, subtotal), total estimado sin domicilio y aviso de disponibilidad.
+- [ ] Variar el texto según el número y marcar el 3.º como último aviso.
+- [ ] Incluir el botón «Volver a mi carrito» y el enlace de baja.
+- [ ] Llevar el conteo diario y detener los envíos al llegar a 200 sin contarlo como fallo.
+
+**Criterio de finalización:** el correo de prueba llega con el contenido de CA-10 y a los 200 envíos se detiene.
+
+**Evidencia:** capturas del correo y log del conteo diario.
+
+---
+
+### T10 — Endpoint de limpieza de carritos inactivos
+
+- **Objetivo:** eliminar carritos sin modificaciones por más de 90 días.
+- **Resultado esperado:** `POST /quickpy/carritos/limpiar` elimina carritos y productos sin afectar pedidos ni registros de recordatorios.
+- **Requisitos relacionados:** RF-07; RN-14; CA-26; CP-33
+- **Archivos afectados:** `backend/` (ruta, controlador y servicio)
+- **Dependencias:** T06, T03
+- **Responsable:** Integrante 2
+- **Estado:** Pendiente
+
+**Actividades:**
+
+- [ ] Aceptar el plazo de conservación (90 por defecto).
+- [ ] Eliminar el carrito con sus productos y conservar los registros de recordatorios.
+- [ ] Devolver la cantidad eliminada sin datos personales.
+
+**Criterio de finalización:** un carrito de 91 días se elimina y uno de 89 se conserva.
+
+**Evidencia:** prueba CP-33.
+
+---
+
+### T11 — Configuración y logs del servicio Python
+
+- **Objetivo:** leer y validar variables de entorno y registrar sin datos personales.
+- **Resultado esperado:** `config.py` y `log_setup.py` con pruebas.
+- **Requisitos relacionados:** RNF-02, RNF-04; CA-23, CA-29; CP-30, CP-37
+- **Archivos afectados:** `quickpy_cart/app/config.py`, `quickpy_cart/app/log_setup.py`, `quickpy_cart/tests/`
+- **Dependencias:** T02
+- **Responsable:** Integrante 1
+- **Estado:** Pendiente
+
+**Actividades:**
+
+- [ ] Leer variables y aplicar los valores por defecto (5, 72, 168, 8, 20, 200, 90).
+- [ ] Fallar con mensaje claro si falta una variable obligatoria.
+- [ ] Configurar logs sin correos, nombres ni direcciones.
+- [ ] Escribir pruebas con pytest.
+
+**Criterio de finalización:** el servicio no inicia sin `QUICKPY_BACKEND_URL` o `QUICKPY_SERVICE_KEY` e indica cuál falta.
+
+**Evidencia:** informe de pytest.
+
+---
+
+### T12 — Reglas de horario de envío
+
+- **Objetivo:** evaluar si se puede enviar según la hora de Bogotá.
+- **Resultado esperado:** `schedule_rules.py` con pruebas de los límites.
+- **Requisitos relacionados:** RN-07; CA-15; CP-10
+- **Archivos afectados:** `quickpy_cart/app/schedule_rules.py`, `quickpy_cart/tests/`
+- **Dependencias:** T11
+- **Responsable:** Integrante 1
+- **Estado:** Pendiente
+
+**Actividades:**
+
+- [ ] Convertir de UTC a `America/Bogota` solo para evaluar el horario.
+- [ ] Permitir envíos entre 8:00 a. m. y 8:00 p. m.
+- [ ] Probar los límites exactos.
+
+**Criterio de finalización:** a las 11:00 p. m. no se solicitan envíos y a partir de las 8:00 a. m. sí.
+
+**Evidencia:** informe de pytest.
+
+---
+
+### T13 — Cliente HTTP del backend con reintentos
+
+- **Objetivo:** comunicarse con el backend y reintentar ante fallos de conexión.
+- **Resultado esperado:** `backend_client.py` con 3 reintentos (5, 15 y 45 s) que no cuentan como intentos de envío.
+- **Requisitos relacionados:** RF-02, RF-03, RF-07; RNF-06; CP-13
+- **Archivos afectados:** `quickpy_cart/app/backend_client.py`, `quickpy_cart/tests/`
+- **Dependencias:** T11
+- **Responsable:** Integrante 1
+- **Estado:** Pendiente
+
+**Actividades:**
+
+- [ ] Implementar consultar elegibles, solicitar envío y solicitar limpieza.
+- [ ] Enviar la clave de servicio en cada solicitud.
+- [ ] Descartar respuestas con formato inesperado y registrar el error.
+- [ ] Probar con la espera simulada.
+
+**Criterio de finalización:** ante un backend sin respuesta se hacen 3 reintentos y se registra el error sin detener el servicio.
+
+**Evidencia:** informe de pytest.
+
+---
+
+### T14 — Orquestador de la pasada y punto de entrada
+
+- **Objetivo:** ejecutar una pasada completa en modo `--once` o `--scheduled`.
+- **Resultado esperado:** `reminder_runner.py` y `main.py` que coordinan elegibles → envío → limpieza → resumen.
+- **Requisitos relacionados:** RF-02, RF-03, RF-07; RNF-01, RNF-05, RNF-06; CA-07
+- **Archivos afectados:** `quickpy_cart/app/reminder_runner.py`, `quickpy_cart/app/main.py`, `quickpy_cart/tests/`
+- **Dependencias:** T12, T13, T07, T08, T10
+- **Responsable:** Integrante 1
+- **Estado:** Pendiente
+
+**Actividades:**
+
+- [ ] Procesar cada carrito con una pausa corta; si uno falla, seguir con el siguiente.
+- [ ] Detener los envíos de la pasada si el backend informa `limite_alcanzado`.
+- [ ] Fuera de horario, hacer solo la limpieza.
+- [ ] Modo `--scheduled` con APScheduler solo para desarrollo.
+- [ ] Escribir el resumen en el log (enviados, fallidos, omitidos, eliminados).
+
+**Criterio de finalización:** `python -m app.main --once` completa una pasada local y deja el registro correcto.
+
+**Evidencia:** log de la pasada y informe de pytest con cobertura ≥ 70 % sobre `quickpy_cart/app/`.
+
+## 6. Fase 3 — Interfaz e integración
+
+### T15 — Sincronizar el carrito en React
+
+- **Objetivo:** que el frontend informe cada cambio al backend y cargue el carrito guardado.
+- **Resultado esperado:** el cliente ve el mismo carrito en cualquier dispositivo.
+- **Requisitos relacionados:** RF-01; CA-17; CP-22
+- **Archivos afectados:** `frontend/` (solo el módulo del carrito, respetando su estilo)
+- **Dependencias:** T05
+- **Responsable:** Integrante 3
+- **Estado:** Pendiente
+
+**Actividades:**
+
+- [ ] Informar al backend al agregar, modificar, eliminar y vaciar.
+- [ ] Cargar el carrito guardado al iniciar sesión.
+- [ ] Mostrar errores comprensibles.
+- [ ] Probar el recorrido en dos dispositivos.
+
+**Criterio de finalización:** un cambio hecho en un dispositivo aparece al iniciar sesión en otro.
+
+**Evidencia:** capturas del carrito en ambos dispositivos.
+
+---
+
+### T16 — Casilla de autorización en el registro y en «Mis datos»
+
+- **Objetivo:** que el cliente autorice o retire los recordatorios.
+- **Resultado esperado:** casilla sin marcar por defecto y endpoint que guarda la preferencia y su fecha.
+- **Requisitos relacionados:** RF-06; RN-12; CA-25, CA-28; CP-18, CP-31, CP-36
+- **Archivos afectados:** `frontend/` (registro y «Mi cuenta» > «Mis datos»); `backend/` (registro y endpoint de preferencia)
+- **Dependencias:** T03, T15
+- **Responsable:** Integrante 3 (frontend) con Integrante 2 (endpoint)
+- **Estado:** Pendiente
+
+**Actividades:**
+
+- [ ] Agregar «Acepto recibir recordatorios de mi carrito por correo».
+- [ ] Guardar `acepta_recordatorios` y `fecha_cambio_recordatorios`.
+- [ ] Impedir que un administrador cambie la preferencia de un cliente.
+
+**Criterio de finalización:** marcar y desmarcar guarda cada cambio con fecha y se respeta en la siguiente ejecución.
+
+**Evidencia:** capturas y registros de usuario.
+
+---
+
+### T17 — Enlace de baja firmado y vista de baja
+
+- **Objetivo:** permitir dejar de recibir recordatorios desde el correo.
+- **Resultado esperado:** `GET/POST /recordatorios/baja` con token firmado y vista con botón de confirmación.
+- **Requisitos relacionados:** RF-06; RNF-02; CA-06, CA-21; CP-11, CP-28
+- **Archivos afectados:** `backend/` (ruta y servicio de baja, con crypto); `frontend/` (vista nueva)
+- **Dependencias:** T09, T16
+- **Responsable:** Integrante 2 (token) e Integrante 3 (vista)
+- **Estado:** Pendiente
+
+**Actividades:**
+
+- [ ] Firmar el token con HMAC y atarlo al cliente.
+- [ ] Crear la vista con botón de confirmación y mensaje final.
+- [ ] Mostrar «enlace no válido» si el token está alterado o es de otro cliente.
+
+**Criterio de finalización:** el cliente deja de recibir correos y un enlace alterado no cambia ninguna preferencia.
+
+**Evidencia:** capturas de la vista y prueba CP-28.
+
+---
+
+### T18 — Enlace al carrito con inicio de sesión
+
+- **Objetivo:** que «Volver a mi carrito» lleve al carrito aun sin sesión.
+- **Resultado esperado:** redirección al login y regreso al carrito al ingresar.
+- **Requisitos relacionados:** RF-03; CA-16; CP-21
+- **Archivos afectados:** `frontend/` (ruta del carrito y login, cambio mínimo)
+- **Dependencias:** T09, T15
+- **Responsable:** Integrante 3
+- **Estado:** Pendiente
+
+**Actividades:**
+
+- [ ] Redirigir al inicio de sesión si no hay sesión.
+- [ ] Regresar al carrito tras ingresar.
+
+**Criterio de finalización:** el cliente sin sesión llega a su carrito después de iniciar sesión.
+
+**Evidencia:** captura o grabación de la prueba CP-21.
+
+---
+
+### T19 — Workflow de GitHub Actions
+
+- **Objetivo:** ejecutar el servicio cada hora en producción.
+- **Resultado esperado:** `.github/workflows/quickpy-cart.yml` con cron, `workflow_dispatch` y `concurrency`.
+- **Requisitos relacionados:** RNF-04, RNF-05; CA-20, CA-29; CP-37
+- **Archivos afectados:** `.github/workflows/quickpy-cart.yml`
+- **Dependencias:** T04, T14
+- **Responsable:** Integrante 1
+- **Estado:** Pendiente
+
+**Actividades:**
+
+- [ ] Programar `0 * * * *` y ejecutar `python -m app.main --once`.
+- [ ] Pasar Secrets y Variables como variables de entorno.
+- [ ] Activar `concurrency` sin cancelar la ejecución en curso.
+- [ ] Probarlo con `workflow_dispatch`.
+
+**Criterio de finalización:** una ejecución manual termina con éxito y cambiar una Variable altera el comportamiento sin tocar el código.
+
+**Evidencia:** enlace a la ejecución en la pestaña Actions.
+
+---
+
+### T20 — Integración de componentes
+
+- **Objetivo:** verificar el flujo completo React ↔ backend ↔ Python ↔ Brevo.
+- **Resultado esperado:** flujo funcionando en desarrollo y defectos de integración registrados.
+- **Requisitos relacionados:** RF-01 a RF-07; RNF-05
+- **Archivos afectados:** ninguno nuevo (se registran errores en la sección 9)
+- **Dependencias:** T09, T14, T15, T16, T17, T18, T19
+- **Responsable:** Integrante 3, con apoyo de todo el equipo
+- **Estado:** Pendiente
+
+**Actividades:**
+
+- [ ] Integrar los PR de las ramas `feature/` en `develop`.
+- [ ] Ejecutar una pasada con MySQL de pruebas y direcciones propias del equipo (nunca clientes reales).
+- [ ] Verificar entradas y salidas entre componentes.
+- [ ] Registrar defectos de integración en la sección 9.
+
+**Criterio de finalización:** una pasada `--once` envía un correo de prueba y deja el registro correcto.
+
+**Evidencia:** log de la pasada y correo recibido.
+
+## 7. Fase 4 — Pruebas
+
+### T21 — Pruebas del backend (Jest y Supertest)
+
+- **Objetivo:** probar cada regla de negocio del backend.
+- **Resultado esperado:** una prueba por cada RN-01 a RN-14 y por endpoint.
+- **Requisitos relacionados:** RN-01 a RN-14; RNF-02, RNF-04
+- **Archivos afectados:** pruebas del backend (según su convención)
+- **Dependencias:** T07, T08, T09, T10
+- **Responsable:** Integrante 3, con apoyo de Integrante 2
+- **Estado:** Pendiente
+
+**Actividades:**
+
+- [ ] Cubrir elegibilidad, umbrales, horario, límite diario, reintentos y baja.
+- [ ] Ejecutar las pruebas y registrar resultados observados.
+- [ ] Corregir defectos prioritarios y repetir las pruebas afectadas.
+
+**Criterio de finalización:** todas las pruebas del backend de QuickPy Cart pasan.
+
+**Evidencia:** informe de Jest.
+
+---
+
+### T22 — Pruebas funcionales y de errores
+
+- **Objetivo:** validar los criterios de aceptación y los casos de prueba.
+- **Resultado esperado:** matriz con CA-01 a CA-29 y CP-01 a CP-37.
+- **Requisitos relacionados:** CA-01 a CA-29; CP-01 a CP-37
+- **Archivos afectados:** documento de la matriz de pruebas
+- **Dependencias:** T20, T21
+- **Responsable:** Integrante 3
+- **Estado:** Pendiente
+
+**Actividades:**
+
+- [ ] Ejecutar casos normales y de error (backend dormido, Brevo caído, correo rechazado, clave ausente, enlace alterado, variable faltante).
+- [ ] Verificar ejecuciones simultáneas, el límite de 200 correos y el carrito en dos dispositivos.
+- [ ] Registrar resultados observados y compararlos con los criterios.
+
+**Criterio de finalización:** cada CA y CP tiene resultado y evidencia.
+
+**Evidencia:** matriz de pruebas.
+
+---
+
+### T23 — Revisión del correo, logs y cobertura
+
+- **Objetivo:** comprobar calidad del correo, privacidad de los logs y cobertura.
+- **Resultado esperado:** correo correcto en Gmail (web y móvil) y en un segundo cliente; logs sin datos personales; cobertura ≥ 70 %.
+- **Requisitos relacionados:** RNF-03, RNF-02, RNF-04; CA-10, CA-23; CP-29, CP-30
+- **Archivos afectados:** ninguno
+- **Dependencias:** T22
+- **Responsable:** Integrante 3
+- **Estado:** Pendiente
+
+**Actividades:**
+
+- [ ] Revisar el correo en los tres clientes.
+- [ ] Revisar los logs de una ejecución.
+- [ ] Medir la cobertura con `pytest-cov`.
+
+**Criterio de finalización:** los tres chequeos aprobados.
+
+**Evidencia:** capturas, log revisado e informe de cobertura.
+
+---
+
+### T24 — Prueba de regresión de funciones existentes
+
+- **Objetivo:** confirmar que no se alteró lo existente.
+- **Resultado esperado:** usuarios, autenticación, productos, pedidos, ventas y entregas funcionan igual.
+- **Requisitos relacionados:** CONSTITUTION §3 y §5; PROJECT_SPEC §17
+- **Archivos afectados:** ninguno
+- **Dependencias:** T20
+- **Responsable:** Integrante 3
+- **Estado:** Pendiente
+
+**Actividades:**
+
+- [ ] Probar registro, inicio de sesión, confirmación de pedido y entregas.
+- [ ] Revisar que el diff de cada PR solo contiene archivos de QuickPy Cart o cambios autorizados.
+
+**Criterio de finalización:** sin regresiones ni archivos ajenos modificados.
+
+**Evidencia:** registro de pruebas y revisión de los PR.
+
+## 8. Fase 5 — Documentación y entrega
+
+### T25 — Documentación
+
+- **Objetivo:** dejar el proyecto entendible y reproducible.
+- **Resultado esperado:** README.md y manual técnico actualizados.
+- **Requisitos relacionados:** PROJECT_SPEC §24; CONSTITUTION §3
+- **Archivos afectados:** README.md, manual técnico
+- **Dependencias:** T22
+- **Responsable:** Todo el equipo
+- **Estado:** Pendiente
+
+**Actividades:**
+
+- [ ] Documentar instalación y ejecución (`--once` y `--scheduled`).
+- [ ] Explicar funcionalidades, variables y workflow.
+- [ ] Registrar limitaciones y errores conocidos (cron de GitHub que se desactiva tras 60 días sin actividad).
+
+**Criterio de finalización:** una persona ajena al equipo puede ejecutar el servicio siguiendo el README.
+
+**Evidencia:** commit con la documentación.
+
+---
+
+### T26 — Entrega final
+
+- **Objetivo:** cerrar el proyecto.
+- **Resultado esperado:** código, pruebas y evidencias entregados y PLAN.md/TASKS.md aprobados.
+- **Requisitos relacionados:** PROJECT_SPEC §24
+- **Archivos afectados:** repositorio completo
+- **Dependencias:** T23, T24, T25
+- **Responsable:** Todo el equipo
+- **Estado:** Pendiente
+
+**Actividades:**
+
+- [ ] Revisar todos los criterios de aceptación y la definición de terminado.
+- [ ] Comprobar restricciones de la Constitución.
+- [ ] Organizar el repositorio e integrar a `main` según GitFlow.
+- [ ] Preparar la demostración y entregar las evidencias.
+
+**Criterio de finalización:** la definición de terminado de PROJECT_SPEC.md §24 queda completa.
+
+**Evidencia:** versión en `main` y demostración.
+
+## 9. Registro de errores
+
+| ID | Error | Tarea relacionada | Estado |
+| --- | --- | --- | --- |
+| BUG-01 | [Descripción] | [Tarea] | Pendiente |
+
+## 10. Resumen de avance
+
+| Tarea | Responsable | Estado | Evidencia |
+| --- | --- | --- | --- |
+| T01 | Todo el equipo | Pendiente | [Enlace] |
+| T02 | Integrante 1 — [Nombre] | Pendiente | [Enlace] |
+| T03 | Integrante 2 — [Nombre] | Pendiente | [Enlace] |
+| T04 | Integrante 1 — [Nombre] | Pendiente | [Enlace] |
+| T05 | Integrante 2 — [Nombre] | Pendiente | [Enlace] |
+| T06 | Integrante 2 — [Nombre] | Pendiente | [Enlace] |
+| T07 | Integrante 2 — [Nombre] | Pendiente | [Enlace] |
+| T08 | Integrante 2 — [Nombre] | Pendiente | [Enlace] |
+| T09 | Integrante 2 — [Nombre] | Pendiente | [Enlace] |
+| T10 | Integrante 2 — [Nombre] | Pendiente | [Enlace] |
+| T11 | Integrante 1 — [Nombre] | Pendiente | [Enlace] |
+| T12 | Integrante 1 — [Nombre] | Pendiente | [Enlace] |
+| T13 | Integrante 1 — [Nombre] | Pendiente | [Enlace] |
+| T14 | Integrante 1 — [Nombre] | Pendiente | [Enlace] |
+| T15 | Integrante 3 — [Nombre] | Pendiente | [Enlace] |
+| T16 | Integrante 3 / 2 — [Nombres] | Pendiente | [Enlace] |
+| T17 | Integrante 2 / 3 — [Nombres] | Pendiente | [Enlace] |
+| T18 | Integrante 3 — [Nombre] | Pendiente | [Enlace] |
+| T19 | Integrante 1 — [Nombre] | Pendiente | [Enlace] |
+| T20 | Integrante 3 + equipo | Pendiente | [Enlace] |
+| T21 | Integrante 3 / 2 — [Nombres] | Pendiente | [Enlace] |
+| T22 | Integrante 3 — [Nombre] | Pendiente | [Enlace] |
+| T23 | Integrante 3 — [Nombre] | Pendiente | [Enlace] |
+| T24 | Integrante 3 — [Nombre] | Pendiente | [Enlace] |
+| T25 | Todo el equipo | Pendiente | [Enlace] |
+| T26 | Todo el equipo | Pendiente | [Enlace] |
+
+## 11. Trazabilidad de requisitos
+
+| Requisito | Tareas |
+| --- | --- |
+| RF-01 | T03, T05, T15 |
+| RF-02 | T07, T13, T14 |
+| RF-03 | T09, T13, T14, T18 |
+| RF-04 | T03, T08 |
+| RF-05 | T08 |
+| RF-06 | T03, T16, T17 |
+| RF-07 | T03, T10, T13, T14 |
+| RNF-01 | T09, T14 |
+| RNF-02 | T06, T11, T17, T23 |
+| RNF-03 | T09, T23 |
+| RNF-04 | T02, T04, T11, T19, T21 |
+| RNF-05 | T02, T14, T19 |
+| RNF-06 | T13, T14 |
+
+## 12. Checklist final
+
+- [ ] Tareas obligatorias terminadas y comprobadas.
+- [ ] Requisitos implementados (RF-01 a RF-07).
+- [ ] Restricciones respetadas (Python sin acceso directo a MySQL, sin archivos ajenos modificados).
+- [ ] Pruebas documentadas (CA-01 a CA-29 y CP-01 a CP-37).
+- [ ] Errores críticos resueltos.
+- [ ] Código y documentación entregados.
+
+## 13. Cierre
+
+- **Estado del proyecto:** Pendiente
+- **Tareas completadas:** 0 de 26
+- **Pruebas ejecutadas:** 0
+- **Errores pendientes:** 0
+- **Observaciones:** Pendientes de aprobación en PLAN.md §15: dependencias `tzdata` y `pytest-cov`, y llaves foráneas de `recordatorioCarrito` y `productoCarrito` (T01).
