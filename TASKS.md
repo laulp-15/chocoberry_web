@@ -7,7 +7,7 @@
 | --- | --- |
 | Proyecto | ChocoBerry — QuickPy Cart |
 | Versión | 1.0 |
-| Responsable | Laura, Mariana y Ana María (equipo QuickPy Cart) |
+| Responsable | Laura , Mariana y Ana María |
 | Fecha | 2026-12-02 |
 | Estado | Borrador |
 
@@ -40,9 +40,9 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 
 | Rol | Alcance | Rama sugerida |
 | --- | --- | --- |
-| Integrante 1 — Servicio Python | Estructura `quickpy_cart/`, planificador, detección de carritos abandonados (lado Python), cliente HTTP, workflow de GitHub Actions | `feature/reminder-service`, `feature/github-actions-workflow` |
-| Integrante 2 — Backend y BD | Endpoints Express, consultas, migraciones, correo con Brevo, integración con Python | `feature/cart-persistence`, `feature/reminder-email` |
-| Integrante 3 — Frontend y pruebas | Módulo del carrito en React, casilla y vista de baja, validación funcional y pruebas de integración | `feature/unsubscribe-flow` |
+| Integrante 1 — Mariana Servicio Python | Estructura `quickpy_cart/`, planificador, detección de carritos abandonados (lado Python), cliente HTTP, workflow de GitHub Actions | `feature/reminder-service`, `feature/github-actions-workflow` |
+| Integrante 2 — Laura Backend y BD | Endpoints Express, consultas, migraciones, correo con Brevo, integración con Python | `feature/cart-persistence`, `feature/reminder-email` |
+| Integrante 3 — Ana Frontend y pruebas | Módulo del carrito en React, casilla y vista de baja, validación funcional y pruebas de integración | `feature/unsubscribe-flow` |
 
 > Los nombres de las personas se asignan a cada rol en la tabla de la sección 10.
 
@@ -56,13 +56,13 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Archivos afectados:** PLAN.md
 - **Dependencias:** Ninguna
 - **Responsable:** Todo el equipo
-- **Estado:** Pendiente
+- **Estado:** Completada
 
 **Actividades:**
 
-- [ ] Aprobar las dependencias adicionales `tzdata` y `pytest-cov` (solo en `quickpy_cart/`).
-- [ ] Decidir las llaves foráneas: `recordatorioCarrito.id_carrito` con `ON DELETE SET NULL`; las de `productoCarrito` hacia producto, presentación y color sin bloquear borrar o desactivar.
-- [ ] Marcar como cumplidos los criterios pendientes de PLAN.md §15.
+- [X] Aprobar las dependencias adicionales `tzdata` y `pytest-cov` (solo en `quickpy_cart/`).
+- [X] Decidir las llaves foráneas: `recordatorioCarrito.id_carrito` con `ON DELETE SET NULL`; las de `productoCarrito` hacia producto, presentación y color sin bloquear borrar o desactivar.
+- [X] Marcar como cumplidos los criterios pendientes de PLAN.md §15.
 
 **Criterio de finalización:** los tres puntos pendientes de PLAN.md §15 aparecen marcados `[x]`.
 
@@ -77,14 +77,14 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RNF-04, RNF-05; CONSTITUTION §4 y §6
 - **Archivos afectados:** `quickpy_cart/app/` (`__init__.py`, `main.py`, `config.py`, `schedule_rules.py`, `backend_client.py`, `reminder_runner.py`, `log_setup.py`), `quickpy_cart/tests/`, `quickpy_cart/requirements.txt`, `quickpy_cart/.env.example`, `.gitignore`
 - **Dependencias:** T01
-- **Responsable:** Integrante 1
+- **Responsable:** Integrante 1 -Mariana 
 - **Estado:** Pendiente
 
 **Actividades:**
 
-- [ ] Crear la carpeta, el entorno virtual y los archivos vacíos (snake_case).
-- [ ] Escribir `requirements.txt` con versiones fijas (APScheduler 3.x, Requests 2.x, python-dotenv 1.x, pytest 8.x, tzdata, pytest-cov).
-- [ ] Crear `.env.example` sin valores reales y añadir `.env` al `.gitignore`.
+- [x] Crear la carpeta, el entorno virtual y los archivos vacíos (snake_case).
+- [x] Escribir `requirements.txt` con versiones fijas (APScheduler 3.x, Requests 2.x, python-dotenv 1.x, pytest 8.x, tzdata, pytest-cov).
+- [x] Crear `.env.example` sin valores reales y añadir `.env` al `.gitignore`.
 
 **Criterio de finalización:** `pip install -r requirements.txt` funciona en un entorno limpio y `.env` no aparece en `git status`.
 
@@ -99,7 +99,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RF-01, RF-04, RF-06, RF-07; RN-12; RNF-02
 - **Archivos afectados:** `database/` (solo la migración de QuickPy Cart)
 - **Dependencias:** T01
-- **Responsable:** Integrante 2
+- **Responsable:** Integrante 2 -Laura
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -123,7 +123,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RNF-04; CONSTITUTION §6 y §8
 - **Archivos afectados:** configuración del repositorio en GitHub
 - **Dependencias:** T01
-- **Responsable:** Integrante 1
+- **Responsable:** Integrante 1 -Mariana
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -145,7 +145,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RF-01; CA-04, CA-17; CP-22
 - **Archivos afectados:** `backend/` (rutas, controlador y servicio nuevos de carrito); cambio mínimo en la confirmación de pedido
 - **Dependencias:** T03
-- **Responsable:** Integrante 2
+- **Responsable:** Integrante 2 - Mariana 
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -169,7 +169,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RNF-02; CA-09; CP-12
 - **Archivos afectados:** `backend/` (middleware nuevo)
 - **Dependencias:** T03
-- **Responsable:** Integrante 2
+- **Responsable:** Integrante 2 -Laura
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -191,19 +191,19 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RF-02; RN-01 a RN-06, RN-09, RN-11, RN-13; CA-01 a CA-04, CA-13, CA-18, CA-27
 - **Archivos afectados:** `backend/` (ruta, controlador y servicio de elegibilidad)
 - **Dependencias:** T05, T06
-- **Responsable:** Integrante 2
+- **Responsable:** Integrante 2-Laura
 - **Estado:** Pendiente
 
 **Actividades:**
 
 - [ ] Filtrar clientes activos, con correo válido y autorización vigente.
 - [ ] Exigir al menos un producto activo (producto, presentación y categoría).
-- [ ] Aplicar umbrales de 5 h, 72 h y 7 días desde la última modificación.
+- [ ] Aplicar umbrales de 2 h, 72 h y 5 días desde la última modificación.
 - [ ] Excluir carritos con pedido posterior (RN-06) y respetar 1 recordatorio por 24 h (RN-09).
 - [ ] Devolver solo el umbral más alto y marcar los anteriores como omitidos (RN-11).
 - [ ] Incluir los fallidos reintentables.
 
-**Criterio de finalización:** un carrito de 4 h 59 min no aparece y uno de 5 h 01 min sí (CP-24, CP-25).
+**Criterio de finalización:** un carrito de 1 h 59 min no aparece y uno de 2 h 01 min sí (CP-24, CP-25).
 
 **Evidencia:** informe de Jest/Supertest y respuesta del endpoint.
 
@@ -216,7 +216,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RF-04, RF-05; RN-10, RN-13; CA-07, CA-08, CA-14, CA-20, CA-24; CP-05, CP-06, CP-19, CP-20, CP-27
 - **Archivos afectados:** `backend/` (ruta, controlador y servicio de recordatorios)
 - **Dependencias:** T07
-- **Responsable:** Integrante 2
+- **Responsable:** Integrante 2-Laura
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -240,7 +240,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RF-03; RNF-01, RNF-03; RN-08; CA-05, CA-10, CA-19, CA-22; CP-03, CP-26, CP-29
 - **Archivos afectados:** `backend/` (plantilla y servicio de correo nuevos; reutilizar el servicio de Brevo existente)
 - **Dependencias:** T08
-- **Responsable:** Integrante 2
+- **Responsable:** Integrante 2-Laura
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -258,17 +258,17 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 
 ### T10 — Endpoint de limpieza de carritos inactivos
 
-- **Objetivo:** eliminar carritos sin modificaciones por más de 90 días.
+- **Objetivo:** eliminar carritos sin modificaciones por más de 14 días.
 - **Resultado esperado:** `POST /quickpy/carritos/limpiar` elimina carritos y productos sin afectar pedidos ni registros de recordatorios.
 - **Requisitos relacionados:** RF-07; RN-14; CA-26; CP-33
 - **Archivos afectados:** `backend/` (ruta, controlador y servicio)
 - **Dependencias:** T06, T03
-- **Responsable:** Integrante 2
+- **Responsable:** Integrante 2-Laura
 - **Estado:** Pendiente
 
 **Actividades:**
 
-- [ ] Aceptar el plazo de conservación (90 por defecto).
+- [ ] Aceptar el plazo de conservación (14 por defecto).
 - [ ] Eliminar el carrito con sus productos y conservar los registros de recordatorios.
 - [ ] Devolver la cantidad eliminada sin datos personales.
 
@@ -285,12 +285,12 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RNF-02, RNF-04; CA-23, CA-29; CP-30, CP-37
 - **Archivos afectados:** `quickpy_cart/app/config.py`, `quickpy_cart/app/log_setup.py`, `quickpy_cart/tests/`
 - **Dependencias:** T02
-- **Responsable:** Integrante 1
+- **Responsable:** Integrante 1-Mariana
 - **Estado:** Pendiente
 
 **Actividades:**
 
-- [ ] Leer variables y aplicar los valores por defecto (5, 72, 168, 8, 20, 200, 90).
+- [ ] Leer variables y aplicar los valores por defecto (2, 72, 120, 8, 20, 200, 14).
 - [ ] Fallar con mensaje claro si falta una variable obligatoria.
 - [ ] Configurar logs sin correos, nombres ni direcciones.
 - [ ] Escribir pruebas con pytest.
@@ -308,7 +308,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RN-07; CA-15; CP-10
 - **Archivos afectados:** `quickpy_cart/app/schedule_rules.py`, `quickpy_cart/tests/`
 - **Dependencias:** T11
-- **Responsable:** Integrante 1
+- **Responsable:** Integrante 1-Mariana
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -330,7 +330,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RF-02, RF-03, RF-07; RNF-06; CP-13
 - **Archivos afectados:** `quickpy_cart/app/backend_client.py`, `quickpy_cart/tests/`
 - **Dependencias:** T11
-- **Responsable:** Integrante 1
+- **Responsable:** Integrante 1-Mariana
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -353,7 +353,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RF-02, RF-03, RF-07; RNF-01, RNF-05, RNF-06; CA-07
 - **Archivos afectados:** `quickpy_cart/app/reminder_runner.py`, `quickpy_cart/app/main.py`, `quickpy_cart/tests/`
 - **Dependencias:** T12, T13, T07, T08, T10
-- **Responsable:** Integrante 1
+- **Responsable:** Integrante 1-Mariana
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -377,7 +377,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RF-01; CA-17; CP-22
 - **Archivos afectados:** `frontend/` (solo el módulo del carrito, respetando su estilo)
 - **Dependencias:** T05
-- **Responsable:** Integrante 3
+- **Responsable:** Integrante 3-Ana 
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -400,7 +400,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RF-06; RN-12; CA-25, CA-28; CP-18, CP-31, CP-36
 - **Archivos afectados:** `frontend/` (registro y «Mi cuenta» > «Mis datos»); `backend/` (registro y endpoint de preferencia)
 - **Dependencias:** T03, T15
-- **Responsable:** Integrante 3 (frontend) con Integrante 2 (endpoint)
+- **Responsable:** Integrante 3-Ana(frontend) con Integrante 2-Laura (endpoint)
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -422,7 +422,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RF-06; RNF-02; CA-06, CA-21; CP-11, CP-28
 - **Archivos afectados:** `backend/` (ruta y servicio de baja, con crypto); `frontend/` (vista nueva)
 - **Dependencias:** T09, T16
-- **Responsable:** Integrante 2 (token) e Integrante 3 (vista)
+- **Responsable:** Integrante 2-Laura (token) e Integrante 3-Ana (vista)
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -444,7 +444,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RF-03; CA-16; CP-21
 - **Archivos afectados:** `frontend/` (ruta del carrito y login, cambio mínimo)
 - **Dependencias:** T09, T15
-- **Responsable:** Integrante 3
+- **Responsable:** Integrante 3-Ana
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -465,7 +465,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RNF-04, RNF-05; CA-20, CA-29; CP-37
 - **Archivos afectados:** `.github/workflows/quickpy-cart.yml`
 - **Dependencias:** T04, T14
-- **Responsable:** Integrante 1
+- **Responsable:** Integrante 1-Mariana
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -488,7 +488,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RF-01 a RF-07; RNF-05
 - **Archivos afectados:** ninguno nuevo (se registran errores en la sección 9)
 - **Dependencias:** T09, T14, T15, T16, T17, T18, T19
-- **Responsable:** Integrante 3, con apoyo de todo el equipo
+- **Responsable:** Integrante 3-Ana, con apoyo de todo el equipo
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -511,7 +511,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RN-01 a RN-14; RNF-02, RNF-04
 - **Archivos afectados:** pruebas del backend (según su convención)
 - **Dependencias:** T07, T08, T09, T10
-- **Responsable:** Integrante 3, con apoyo de Integrante 2
+- **Responsable:** Integrante 3-Ana, con apoyo de Integrante 2-Laura
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -533,7 +533,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** CA-01 a CA-29; CP-01 a CP-37
 - **Archivos afectados:** documento de la matriz de pruebas
 - **Dependencias:** T20, T21
-- **Responsable:** Integrante 3
+- **Responsable:** Integrante 3-Ana
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -555,7 +555,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RNF-03, RNF-02, RNF-04; CA-10, CA-23; CP-29, CP-30
 - **Archivos afectados:** ninguno
 - **Dependencias:** T22
-- **Responsable:** Integrante 3
+- **Responsable:** Integrante 3-Ana
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -577,7 +577,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** CONSTITUTION §3 y §5; PROJECT_SPEC §17
 - **Archivos afectados:** ninguno
 - **Dependencias:** T20
-- **Responsable:** Integrante 3
+- **Responsable:** Integrante 3-Ana
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -644,30 +644,30 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 
 | Tarea | Responsable | Estado | Evidencia |
 | --- | --- | --- | --- |
-| T01 | Todo el equipo | Pendiente | [Enlace] |
-| T02 | Integrante 1 — [Nombre] | Pendiente | [Enlace] |
-| T03 | Integrante 2 — [Nombre] | Pendiente | [Enlace] |
-| T04 | Integrante 1 — [Nombre] | Pendiente | [Enlace] |
-| T05 | Integrante 2 — [Nombre] | Pendiente | [Enlace] |
-| T06 | Integrante 2 — [Nombre] | Pendiente | [Enlace] |
-| T07 | Integrante 2 — [Nombre] | Pendiente | [Enlace] |
-| T08 | Integrante 2 — [Nombre] | Pendiente | [Enlace] |
-| T09 | Integrante 2 — [Nombre] | Pendiente | [Enlace] |
-| T10 | Integrante 2 — [Nombre] | Pendiente | [Enlace] |
-| T11 | Integrante 1 — [Nombre] | Pendiente | [Enlace] |
-| T12 | Integrante 1 — [Nombre] | Pendiente | [Enlace] |
-| T13 | Integrante 1 — [Nombre] | Pendiente | [Enlace] |
-| T14 | Integrante 1 — [Nombre] | Pendiente | [Enlace] |
-| T15 | Integrante 3 — [Nombre] | Pendiente | [Enlace] |
-| T16 | Integrante 3 / 2 — [Nombres] | Pendiente | [Enlace] |
-| T17 | Integrante 2 / 3 — [Nombres] | Pendiente | [Enlace] |
-| T18 | Integrante 3 — [Nombre] | Pendiente | [Enlace] |
-| T19 | Integrante 1 — [Nombre] | Pendiente | [Enlace] |
+| T01 | Todo el equipo | Completada | [Enlace] |
+| T02 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
+| T03 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
+| T04 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
+| T05 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
+| T06 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
+| T07 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
+| T08 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
+| T09 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
+| T10 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
+| T11 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
+| T12 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
+| T13 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
+| T14 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
+| T15 | Integrante 3 — [Ana] | Pendiente | [Enlace] |
+| T16 | Integrante 3 / 2 — [Ana-Laura] | Pendiente | [Enlace] |
+| T17 | Integrante 2 / 3 — [Laura-Ana] | Pendiente | [Enlace] |
+| T18 | Integrante 3 — [Ana] | Pendiente | [Enlace] |
+| T19 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
 | T20 | Integrante 3 + equipo | Pendiente | [Enlace] |
-| T21 | Integrante 3 / 2 — [Nombres] | Pendiente | [Enlace] |
-| T22 | Integrante 3 — [Nombre] | Pendiente | [Enlace] |
-| T23 | Integrante 3 — [Nombre] | Pendiente | [Enlace] |
-| T24 | Integrante 3 — [Nombre] | Pendiente | [Enlace] |
+| T21 | Integrante 3 / 2 — [Ana-Laura] | Pendiente | [Enlace] |
+| T22 | Integrante 3 — [Ana] | Pendiente | [Enlace] |
+| T23 | Integrante 3 — [Ana] | Pendiente | [Enlace] |
+| T24 | Integrante 3 — [Ana] | Pendiente | [Enlace] |
 | T25 | Todo el equipo | Pendiente | [Enlace] |
 | T26 | Todo el equipo | Pendiente | [Enlace] |
 
