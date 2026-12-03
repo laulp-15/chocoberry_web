@@ -15,7 +15,7 @@
 
 Construir QuickPy Cart con una arquitectura sencilla de **dos piezas que hablan por HTTP**: un servicio en Python que decide **cuándo** actuar y el backend de ChocoBerry (Node/Express) que decide **a quién** y envía el correo. Python nunca toca MySQL ni maneja credenciales de correo.
 
-El resultado final es un servicio que, cada hora, revisa los carritos abandonados de ChocoBerry, envía hasta 3 recordatorios por correo a los clientes que lo autorizaron, registra cada resultado, respeta la baja del cliente y elimina los carritos inactivos por más de 90 días, sin alterar pedidos, ventas ni entregas.
+El resultado final es un servicio que, cada hora, revisa los carritos abandonados de ChocoBerry, envía hasta 3 recordatorios por correo a los clientes que lo autorizaron, registra cada resultado, respeta la baja del cliente y elimina los carritos inactivos por más de 14 días, sin alterar pedidos, ventas ni entregas.
 
 La estrategia es construirlo de adentro hacia afuera: primero la base de datos y los endpoints del backend, luego el servicio Python, y al final la interfaz (sincronización del carrito, casilla y vista de baja) y el workflow de GitHub Actions.
 
@@ -27,7 +27,7 @@ La estrategia es construirlo de adentro hacia afuera: primero la base de datos y
   - El backend envía los correos con Brevo y Python solo los solicita.
   - Producción se ejecuta con GitHub Actions cada hora; los parámetros van como Variables del repositorio, no en la base de datos (sin tabla `configuracion`).
   - Si se cumplen varios umbrales a la vez, se envía solo el más alto y los anteriores quedan *omitidos* (RN-11).
-  - Los carritos inactivos se conservan 90 días (RF-07).
+  - Los carritos inactivos se conservan 14 días (RF-07).
   - La casilla de autorización vive en el registro y en «Mi cuenta» > «Mis datos».
   - Los productos de categorías inactivas también se ocultan; el correo no lleva fotos.
 
@@ -226,7 +226,7 @@ chocoberry/
 4. Dentro del horario, pide al backend los carritos elegibles y recibe una lista con `id_carrito` y `numero_recordatorio`.
 5. Por cada carrito solicita el envío. El backend revalida, registra *pendiente*, arma el correo y lo envía con Brevo.
 6. El backend registra *enviado*, *fallido* u *omitido* y responde a Python. Python anota el resultado y sigue con el siguiente.
-7. Python solicita la limpieza de carritos con más de 90 días sin cambios.
+7. Python solicita la limpieza de carritos con más de 14 días sin cambios.
 8. Python escribe el resumen en el log y termina.
 
 **C. Cuando el cliente recibe el correo**
@@ -248,10 +248,10 @@ chocoberry/
 | Parámetros del servicio | Texto en variables de entorno | Variables y Secrets de GitHub (o `.env` en desarrollo) | Python (que los pasa al backend cuando la consulta los necesita) |
 | Token de baja | Texto firmado (HMAC) | Backend (en el correo) | Backend (al abrir el enlace) |
 
-- **Persistencia:** MySQL, accedida únicamente por el backend; el servicio Python no guarda nada. Un reinicio no pierde información. Los recordatorios se conservan al menos 90 días y los carritos sin cambios durante más de 90 días se eliminan.
-- **Parámetros y valores por defecto (definidos en el código y sobrescribibles con Variables):** `REMINDER_1_HOURS=5`, `REMINDER_2_HOURS=72`, `REMINDER_3_HOURS=168`, `SEND_START_HOUR=8`, `SEND_END_HOUR=20`, `DAILY_EMAIL_LIMIT=200`, `CART_RETENTION_DAYS=90`.
+- **Persistencia:** MySQL, accedida únicamente por el backend; el servicio Python no guarda nada. Un reinicio no pierde información. Los recordatorios se conservan al menos 14 días y los carritos sin cambios durante más de 14 días se eliminan.
+- **Parámetros y valores por defecto (definidos en el código y sobrescribibles con Variables):** `REMINDER_1_HOURS=2`, `REMINDER_2_HOURS=72`, `REMINDER_3_HOURS=120`, `SEND_START_HOUR=8`, `SEND_END_HOUR=20`, `DAILY_EMAIL_LIMIT=200`, `CART_RETENTION_DAYS=14`.
 - **Validaciones:** correo válido, cantidades positivas, producto/presentación/categoría activos, clave de servicio presente, token de baja con firma correcta y que pertenezca al cliente, consultas SQL parametrizadas, fechas en UTC y conversión a Bogotá solo para evaluar el horario.
-- **Decisión de base de datos (aprobada):** `recordatorioCarrito` apunta a `carrito`. Si la llave foránea borrara en cascada, la limpieza de 90 días eliminaría registros que se deben conservar. Por eso se usa `ON DELETE SET NULL` en `id_carrito` (la restricción de unicidad lo tolera); el registro se conserva sin enlace al carrito y sirve para auditoría y conteos. En `productoCarrito`, las llaves hacia producto, presentación y color deben permitir borrar o desactivar sin bloquear (borrado en cascada).
+- **Decisión de base de datos (aprobada):** `recordatorioCarrito` apunta a `carrito`. Si la llave foránea borrara en cascada, la limpieza de 14 días eliminaría registros que se deben conservar. Por eso se usa `ON DELETE SET NULL` en `id_carrito` (la restricción de unicidad lo tolera); el registro se conserva sin enlace al carrito y sirve para auditoría y conteos. En `productoCarrito`, las llaves hacia producto, presentación y color deben permitir borrar o desactivar sin bloquear (borrado en cascada).
 
 ## 9. Diseño de interfaz
 
@@ -324,12 +324,12 @@ chocoberry/
 | Requisito | Prueba | Evidencia |
 |---|---|---|
 | RF-01 | CP-22: cambios del carrito y sesión en otro dispositivo | Registro de la prueba y captura del carrito en ambos dispositivos |
-| RF-02 | CP-01, CP-02, CP-24: umbrales de 5 h | Informe de pytest y respuesta del endpoint |
+| RF-02 | CP-01, CP-02, CP-24: umbrales de 2 h | Informe de pytest y respuesta del endpoint |
 | RF-03 | CP-03, CP-21, CP-29: contenido y enlaces del correo | Capturas en Gmail web, móvil y un segundo cliente |
 | RF-04 | CP-04, CP-05, CP-19, CP-20: estados e intentos | Registros de `recordatorioCarrito` |
 | RF-05 | CP-06, CP-23: carrito modificado o con pedido posterior | Informe de pruebas y registro de *omitido* |
 | RF-06 | CP-11, CP-17, CP-18, CP-28, CP-31, CP-36: casilla y baja | Capturas y registros de `usuario` |
-| RF-07 | CP-33: carritos de 89 y 91 días | Resultado de la prueba y cantidad en el log |
+| RF-07 | CP-33: carritos de 13 y 14 días | Resultado de la prueba y cantidad en el log |
 | RN-11 | CP-34, CP-35: umbrales múltiples | Registros con estado *omitido* («umbral superado») |
 | RN-03 / RN-09 | CP-07, CP-08, CP-14, CP-16, CP-25 | Informe de pytest |
 | RNF-01 | CP-26: límite de 200 correos | Log del conteo diario |
@@ -404,16 +404,16 @@ chocoberry/
 | 2026-12-01 | Producción con GitHub Actions cada hora, en modo de ejecución única y con `concurrency` | Sin servidores adicionales ni costos, y sin ejecuciones simultáneas | Equipo |
 | 2026-12-01 | Parámetros como Variables de GitHub Actions con valores por defecto en el código; sin tabla `configuracion` | Más simple para el equipo y sin crear endpoints ni pantallas de administración | Equipo |
 | 2026-12-01 | RN-11 opción B: se envía solo el recordatorio del umbral más alto y los anteriores quedan *omitidos* | Evita correos seguidos al cliente que acepta tarde o tras una caída del servicio | Equipo |
-| 2026-12-01 | Los carritos inactivos se eliminan a los 90 días (RF-07) | Protección de datos y menos información acumulada | Equipo |
+| 2026-12-01 | Los carritos inactivos se eliminan a los 14 días (RF-07) | Protección de datos y menos información acumulada | Equipo |
 | 2026-12-01 | La casilla va en el registro y en «Mi cuenta» > «Mis datos» | Ya existe la pantalla de cuenta | Equipo |
 | 2026-12-01 | Los productos de categorías inactivas se ocultan; el correo no lleva fotos | Coherencia con el catálogo y correo más ligero | Equipo |
 | 2026-12-01 | Python con 6 archivos pequeños y sin base de datos propia | Fácil de entender, probar y mantener para principiantes | Equipo |
 | 2026-12-01 | Enlace de baja y clave de servicio con el módulo `crypto` de Node | No agrega dependencias al backend | Equipo |
-| 2026-12-02 | `ON DELETE SET NULL` en `recordatorioCarrito.id_carrito` y borrado en cascada en `productoCarrito` | Conserva el historial de recordatorios tras la limpieza de 90 días sin bloquear la gestión de productos | Equipo |
+| 2026-12-02 | `ON DELETE SET NULL` en `recordatorioCarrito.id_carrito` y borrado en cascada en `productoCarrito` | Conserva el historial de recordatorios tras la limpieza de 14 días sin bloquear la gestión de productos | Equipo |
 | 2026-12-02 | Se aprueban las dependencias de desarrollo `tzdata` y `pytest-cov` | Zona horaria de Bogotá en cualquier sistema y medición del 70 % de cobertura | Equipo |
 
 ## 17. Resultado esperado
 
 Al terminar habrá un servicio `quickpy_cart/` que GitHub Actions ejecuta cada hora. En cada pasada, el servicio pide al backend los carritos abandonados y le solicita el envío de cada recordatorio. El backend revalida, envía por Brevo, registra el resultado y responde.
 
-Los clientes verán su mismo carrito en cualquier dispositivo, podrán autorizar o dejar de recibir recordatorios desde «Mis datos» o el enlace del correo, y recibirán como máximo 3 correos por cada ciclo de abandono, sin duplicados ni mensajes seguidos. Los carritos con más de 90 días sin cambios se eliminan, y pedidos, ventas y entregas siguen funcionando igual que antes.
+Los clientes verán su mismo carrito en cualquier dispositivo, podrán autorizar o dejar de recibir recordatorios desde «Mis datos» o el enlace del correo, y recibirán como máximo 3 correos por cada ciclo de abandono, sin duplicados ni mensajes seguidos. Los carritos con más de 14 días sin cambios se eliminan, y pedidos, ventas y entregas siguen funcionando igual que antes.
