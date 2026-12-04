@@ -100,19 +100,19 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Archivos afectados:** `database/` (solo la migración de QuickPy Cart)
 - **Dependencias:** T01
 - **Responsable:** Integrante 2 -Laura
-- **Estado:** Pendiente
+- **Estado:** Completada
 
 **Actividades:**
 
-- [ ] Crear `carrito` (id, id_usuario único, fecha_ultima_modificacion en UTC).
-- [ ] Crear `productoCarrito` con la personalización de `productoPedido` y sin precios.
-- [ ] Crear `recordatorioCarrito` con unicidad por carrito + número + fecha de modificación.
-- [ ] Agregar `acepta_recordatorios` (falso por defecto) y `fecha_cambio_recordatorios` a `usuario`.
-- [ ] Aplicar las llaves foráneas decididas en T01.
+- [X] Crear `carrito` (id, id_usuario único, fecha_ultima_modificacion en UTC).
+- [X] Crear `productoCarrito` con la personalización de `productoPedido` y sin precios.
+- [X] Crear `recordatorioCarrito` con unicidad por carrito + número + fecha de modificación.
+- [X] Agregar `acepta_recordatorios` (falso por defecto) y `fecha_cambio_recordatorios` a `usuario`.
+- [X] Aplicar las llaves foráneas decididas en T01.
 
 **Criterio de finalización:** la migración se aplica y se revierte sin errores y no altera datos ni tablas existentes.
 
-**Evidencia:** script de migración y captura de las tablas creadas.
+**Evidencia:** `database/migrations/016_quickpy_cart.sql` y `database/migrations/016_quickpy_cart_rollback.sql`; aplicación, reversión y reaplicación verificadas sobre MariaDB 10.4 sin cambios en los conteos de usuarios (22), pedidos (71) ni líneas de pedido (94).
 
 ---
 
@@ -646,7 +646,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 | --- | --- | --- | --- |
 | T01 | Todo el equipo | Completada | [Enlace] |
 | T02 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
-| T03 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
+| T03 | Integrante 2 — [Laura] | Completada | `database/migrations/016_quickpy_cart.sql`, `016_quickpy_cart_rollback.sql` |
 | T04 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
 | T05 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
 | T06 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
