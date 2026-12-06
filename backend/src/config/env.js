@@ -22,7 +22,12 @@ const toBool = (value, defaultValue = false) => {
 // porque el almacenamiento se reemplaza por un doble en memoria.
 const required = ['DB_HOST', 'DB_PORT', 'DB_USER', 'DB_NAME', 'JWT_SECRET', 'FRONTEND_URL'];
 if (process.env.NODE_ENV !== 'test') {
-  required.push('CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET');
+  required.push(
+    'CLOUDINARY_CLOUD_NAME',
+    'CLOUDINARY_API_KEY',
+    'CLOUDINARY_API_SECRET',
+    'QUICKPY_SERVICE_KEY'
+  );
 }
 const missing = required.filter((key) => !process.env[key]);
 
@@ -42,6 +47,9 @@ export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: Number(process.env.PORT) || 4000,
   frontendUrl: process.env.FRONTEND_URL,
+  quickpyServiceKey:
+    process.env.QUICKPY_SERVICE_KEY ||
+    (process.env.NODE_ENV === 'test' ? 'quickpy-test-key' : ''),
   jwt: {
     secret: process.env.JWT_SECRET,
     expiresIn: process.env.JWT_EXPIRES_IN || '1d',

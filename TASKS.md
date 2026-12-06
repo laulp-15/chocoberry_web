@@ -167,20 +167,20 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Objetivo:** que solo el servicio Python llame a los endpoints `/quickpy/....`
 - **Resultado esperado:** middleware que rechaza solicitudes sin clave válida.
 - **Requisitos relacionados:** RNF-02; CA-09; CP-12
-- **Archivos afectados:** `backend/` (middleware nuevo)
+- **Archivos afectados:** `backend/src/middlewares/serviceKey.js`, `backend/src/config/env.js`, `backend/.env.example`, `backend/tests/quickpyAuth.test.js`
 - **Dependencias:** T03
 - **Responsable:** Integrante 2 -Laura
-- **Estado:** Pendiente
+- **Estado:** Completada
 
 **Actividades:**
 
-- [ ] Leer la clave desde variables de entorno.
-- [ ] Compararla con `crypto.timingSafeEqual`.
-- [ ] Responder «no autorizado» sin devolver datos.
+- [x] Leer la clave desde variables de entorno.
+- [x] Compararla con `crypto.timingSafeEqual`.
+- [x] Responder «no autorizado» sin devolver datos.
 
 **Criterio de finalización:** sin clave o con clave errónea la respuesta es «no autorizado».
 
-**Evidencia:** prueba con Supertest (CP-12).
+**Evidencia:** `backend/src/middlewares/serviceKey.js` y `backend/tests/quickpyAuth.test.js`; prueba con Supertest (CP-12) con 3 casos aprobados.
 
 ---
 
@@ -649,7 +649,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 | T03 | Integrante 2 — [Laura] | Completada | `database/migrations/016_quickpy_cart.sql`, `016_quickpy_cart_rollback.sql` |
 | T04 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
 | T05 | Integrante 2 — [Laura] | Completada | `backend/src/routes/carrito.routes.js`, `backend/src/services/carrito.service.js`, `backend/tests/carrito.test.js` |
-| T06 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
+| T06 | Integrante 2 — [Laura] | Completada | `backend/src/middlewares/serviceKey.js`, `backend/tests/quickpyAuth.test.js` |
 | T07 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
 | T08 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
 | T09 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
