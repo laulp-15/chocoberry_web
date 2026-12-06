@@ -186,34 +186,35 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 
 ### T07 — Endpoint de carritos elegibles
 
-- **Objetivo:** que el backend decida a quién escribir.
-- **Resultado esperado:** `GET /quickpy/carritos-elegibles` devuelve `id_carrito` y `numero_recordatorio`.
-- **Requisitos relacionados:** RF-02; RN-01 a RN-06, RN-09, RN-11, RN-13; CA-01 a CA-04, CA-13, CA-18, CA-27
-- **Archivos afectados:** `backend/` (ruta, controlador y servicio de elegibilidad)
+- **Objetivo:** que el backend decida a quién escribir sin registrar aún el envío.
+- **Resultado esperado:** `GET /quickpy/carritos-elegibles` devuelve `id_carrito` y `numero_recordatorio`, sin escribir en `recordatorioCarrito`.
+- **Requisitos relacionados:** RF-02; RN-01 a RN-06, RN-09, RN-11, RN-13; CA-01 a CA-04, CA-13, CA-18
+- **Archivos afectados:** `backend/src/routes/quickpy.routes.js`, `backend/src/controllers/quickpy.controller.js`, `backend/src/services/quickpy.service.js`, `backend/src/models/recordatorioCarrito.model.js`, `backend/src/validators/quickpy.validator.js`, `backend/src/config/quickpy.js`, `backend/tests/quickpyElegibles.test.js`
 - **Dependencias:** T05, T06
 - **Responsable:** Integrante 2-Laura
-- **Estado:** Pendiente
+- **Estado:** Completada
 
 **Actividades:**
 
-- [ ] Filtrar clientes activos, con correo válido y autorización vigente.
-- [ ] Exigir al menos un producto activo (producto, presentación y categoría).
-- [ ] Aplicar umbrales de 2 h, 72 h y 5 días desde la última modificación.
-- [ ] Excluir carritos con pedido posterior (RN-06) y respetar 1 recordatorio por 24 h (RN-09).
-- [ ] Devolver solo el umbral más alto y marcar los anteriores como omitidos (RN-11).
-- [ ] Incluir los fallidos reintentables.
+- [x] Filtrar clientes activos, con correo válido y autorización vigente.
+- [x] Exigir al menos un producto activo (producto, presentación y categoría).
+- [x] Aplicar umbrales de 2 h, 72 h y 5 días desde la última modificación.
+- [x] Excluir carritos con pedido posterior (RN-06) y respetar 1 recordatorio por 24 h (RN-09).
+- [x] Devolver solo el umbral más alto (RN-11); T08 registra los anteriores como omitidos.
+- [x] Incluir los fallidos reintentables.
+- [x] Incluir los recordatorios «pendiente» de más de 30 minutos.
 
 **Criterio de finalización:** un carrito de 1 h 59 min no aparece y uno de 2 h 01 min sí (CP-24, CP-25).
 
-**Evidencia:** informe de Jest/Supertest y respuesta del endpoint.
+**Evidencia:** `backend/src/routes/quickpy.routes.js`, `backend/src/services/quickpy.service.js`, `backend/src/models/recordatorioCarrito.model.js` y `backend/tests/quickpyElegibles.test.js`; 12 pruebas aprobadas (incluye CP-24, CP-25 y verificación de que T07 no inserta omitidos) y suite completa de 315 pruebas aprobadas.
 
 ---
 
 ### T08 — Endpoint de solicitud de envío con validación y registro
 
-- **Objetivo:** validar de nuevo en el momento del envío y registrar el resultado.
-- **Resultado esperado:** `POST /quickpy/recordatorios` registra `pendiente` y luego `enviado`, `fallido` u `omitido`.
-- **Requisitos relacionados:** RF-04, RF-05; RN-10, RN-13; CA-07, CA-08, CA-14, CA-20, CA-24; CP-05, CP-06, CP-19, CP-20, CP-27
+- **Objetivo:** validar de nuevo en el momento del envío, registrar el resultado y las omisiones por umbral superado.
+- **Resultado esperado:** `POST /quickpy/recordatorios` registra `pendiente` y luego `enviado`, `fallido` u `omitido`; también registra como omitidos los umbrales anteriores no enviados.
+- **Requisitos relacionados:** RF-04, RF-05; RN-10, RN-11, RN-13; CA-07, CA-08, CA-14, CA-20, CA-24, CA-27; CP-05, CP-06, CP-19, CP-20, CP-27, CP-34, CP-35
 - **Archivos afectados:** `backend/` (ruta, controlador y servicio de recordatorios)
 - **Dependencias:** T07
 - **Responsable:** Integrante 2-Laura
@@ -224,12 +225,12 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - [ ] Revalidar carrito sin cambios, sin pedido posterior y cliente apto.
 - [ ] Registrar `pendiente` antes de enviar; la unicidad evita duplicados.
 - [ ] Manejar hasta 3 intentos, fallo permanente y pendientes de más de 30 minutos.
-- [ ] Registrar omisiones con su motivo.
+- [ ] Registrar omisiones con su motivo, incluidos los umbrales anteriores no enviados («umbral superado», RN-11).
 - [ ] Responder estado, motivo y `limite_alcanzado`.
 
-**Criterio de finalización:** dos solicitudes simultáneas del mismo carrito producen un solo correo.
+**Criterio de finalización:** dos solicitudes simultáneas del mismo carrito producen un solo correo. Además, si se cumplen varios umbrales, se envía solo el más alto y los anteriores quedan omitidos (CP-34, CP-35).
 
-**Evidencia:** pruebas CP-06, CP-19, CP-20, CP-27 y registros de `recordatorioCarrito`.
+**Evidencia:** pruebas CP-06, CP-19, CP-20, CP-27, CP-34, CP-35 y registros de `recordatorioCarrito`.
 
 ---
 
@@ -650,7 +651,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 | T04 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
 | T05 | Integrante 2 — [Laura] | Completada | `backend/src/routes/carrito.routes.js`, `backend/src/services/carrito.service.js`, `backend/tests/carrito.test.js` |
 | T06 | Integrante 2 — [Laura] | Completada | `backend/src/middlewares/serviceKey.js`, `backend/tests/quickpyAuth.test.js` |
-| T07 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
+| T07 | Integrante 2 — [Laura] | Completada | `backend/src/routes/quickpy.routes.js`, `backend/src/services/quickpy.service.js`, `backend/tests/quickpyElegibles.test.js` |
 | T08 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
 | T09 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
 | T10 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
