@@ -187,6 +187,53 @@ export function serializarLineaPedido(row) {
   };
 }
 
+/** Convierte una línea de `productoCarrito` al objeto público. */
+export function serializarLineaCarrito(row) {
+  if (!row) return null;
+
+  const precioUnitario = Number(row.presentacion_precio);
+  const cantidadProductos = Number(row.cantidad_productos);
+
+  return {
+    id: row.id,
+    producto: {
+      id: row.id_producto,
+      nombre: row.producto,
+      imagen: row.producto_imagen ?? null,
+      estado: Boolean(row.producto_estado),
+    },
+    presentacion: {
+      id: row.id_presentacion,
+      cantidadFresas: row.cantidad_fresas,
+      precio: precioUnitario,
+      estado: Boolean(row.presentacion_estado),
+    },
+    cantidadProductos,
+    // No se guardan precios: se calculan con la presentación vigente.
+    precioUnitario,
+    subtotal: redondear2(precioUnitario * cantidadProductos),
+    letrasFresas: row.letras_fresas,
+    mensajeTarjeta: row.mensaje_tarjeta,
+    colorGlaseado: row.id_color_glaseado
+      ? {
+          id: row.id_color_glaseado,
+          nombre: row.color_nombre,
+          codigoHex: row.color_hex,
+          estado: Boolean(row.color_estado),
+        }
+      : null,
+  };
+}
+
+/** Convierte la cabecera del carrito y sus líneas al objeto público. */
+export function serializarCarrito(row, items = []) {
+  return {
+    id: row?.id ?? null,
+    fechaUltimaModificacion: row?.fecha_ultima_modificacion ?? null,
+    items: items.map(serializarLineaCarrito),
+  };
+}
+
 /** Convierte una fila de `comprobantePago` al objeto público. */
 export function serializarComprobante(row) {
   if (!row) return null;

@@ -13,6 +13,7 @@ import productoRoutes from './producto.routes.js';
 import presentacionRoutes from './presentacion.routes.js';
 import catalogoRoutes from './catalogo.routes.js';
 import pedidoRoutes from './pedido.routes.js';
+import carritoRoutes from './carrito.routes.js';
 import comprobanteRoutes from './comprobante.routes.js';
 import ventaRoutes from './venta.routes.js';
 import resenaRoutes from './resena.routes.js';
@@ -42,6 +43,8 @@ router.use('/presentaciones', presentacionRoutes);
 router.use('/catalogo', catalogoRoutes);
 // Pedidos (clientes, panel y repartidor).
 router.use('/pedidos', pedidoRoutes);
+// Carrito persistente del usuario autenticado (RF-01).
+router.use('/carrito', carritoRoutes);
 // Acciones sobre comprobantes de pago existentes.
 router.use('/comprobantes', comprobanteRoutes);
 // Ventas (vista de solo lectura de pedidos confirmados).

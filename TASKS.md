@@ -100,19 +100,19 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Archivos afectados:** `database/` (solo la migración de QuickPy Cart)
 - **Dependencias:** T01
 - **Responsable:** Integrante 2 -Laura
-- **Estado:** Pendiente
+- **Estado:** Completada
 
 **Actividades:**
 
-- [ ] Crear `carrito` (id, id_usuario único, fecha_ultima_modificacion en UTC).
-- [ ] Crear `productoCarrito` con la personalización de `productoPedido` y sin precios.
-- [ ] Crear `recordatorioCarrito` con unicidad por carrito + número + fecha de modificación.
-- [ ] Agregar `acepta_recordatorios` (falso por defecto) y `fecha_cambio_recordatorios` a `usuario`.
-- [ ] Aplicar las llaves foráneas decididas en T01.
+- [X] Crear `carrito` (id, id_usuario único, fecha_ultima_modificacion en UTC).
+- [X] Crear `productoCarrito` con la personalización de `productoPedido` y sin precios.
+- [X] Crear `recordatorioCarrito` con unicidad por carrito + número + fecha de modificación.
+- [X] Agregar `acepta_recordatorios` (falso por defecto) y `fecha_cambio_recordatorios` a `usuario`.
+- [X] Aplicar las llaves foráneas decididas en T01.
 
 **Criterio de finalización:** la migración se aplica y se revierte sin errores y no altera datos ni tablas existentes.
 
-**Evidencia:** script de migración y captura de las tablas creadas.
+**Evidencia:** `database/migrations/016_quickpy_cart.sql` y `database/migrations/016_quickpy_cart_rollback.sql`; aplicación, reversión y reaplicación verificadas sobre MariaDB 10.4 sin cambios en los conteos de usuarios (22), pedidos (71) ni líneas de pedido (94).
 
 ---
 
@@ -145,20 +145,20 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RF-01; CA-04, CA-17; CP-22
 - **Archivos afectados:** `backend/` (rutas, controlador y servicio nuevos de carrito); cambio mínimo en la confirmación de pedido
 - **Dependencias:** T03
-- **Responsable:** Integrante 2 - Mariana 
-- **Estado:** Pendiente
+- **Responsable:** Integrante 2 - Laura
+- **Estado:** Completada
 
 **Actividades:**
 
-- [ ] Crear los endpoints protegidos con la sesión existente.
-- [ ] Validar producto, presentación y cantidad positiva.
-- [ ] Guardar la fecha de última modificación en UTC en cada cambio.
-- [ ] Vaciar el carrito al confirmar el pedido sin alterar el flujo de pedidos.
-- [ ] Ejecutar la prueba correspondiente.
+- [X] Crear los endpoints protegidos con la sesión existente.
+- [X] Validar producto, presentación y cantidad positiva.
+- [X] Guardar la fecha de última modificación en UTC en cada cambio.
+- [X] Vaciar el carrito al confirmar el pedido sin alterar el flujo de pedidos.
+- [X] Ejecutar la prueba correspondiente.
 
 **Criterio de finalización:** un carrito guardado se recupera igual y su fecha cambia con cada modificación.
 
-**Evidencia:** respuestas de los endpoints y prueba CP-22 (parte backend).
+**Evidencia:** `backend/src/routes/carrito.routes.js`, `backend/src/services/carrito.service.js`, `backend/src/models/carrito.model.js`, `backend/src/models/productoCarrito.model.js` y `backend/tests/carrito.test.js`; `GET`/`PUT /api/carrito` verificados con CP-22 (parte backend) y suite completa de 300 pruebas aprobadas.
 
 ---
 
@@ -646,9 +646,9 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 | --- | --- | --- | --- |
 | T01 | Todo el equipo | Completada | [Enlace] |
 | T02 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
-| T03 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
+| T03 | Integrante 2 — [Laura] | Completada | `database/migrations/016_quickpy_cart.sql`, `016_quickpy_cart_rollback.sql` |
 | T04 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
-| T05 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
+| T05 | Integrante 2 — [Laura] | Completada | `backend/src/routes/carrito.routes.js`, `backend/src/services/carrito.service.js`, `backend/tests/carrito.test.js` |
 | T06 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
 | T07 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
 | T08 | Integrante 2 — [Laura] | Pendiente | [Enlace] |

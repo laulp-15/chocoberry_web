@@ -24,6 +24,7 @@ import * as productoModel from '../models/producto.model.js';
 import * as productoPedidoModel from '../models/productoPedido.model.js';
 import * as usuarioModel from '../models/usuario.model.js';
 import * as capacidadService from './capacidad.service.js';
+import * as carritoService from './carrito.service.js';
 import * as emailService from './emailService.js';
 import * as municipioService from './municipio.service.js';
 import {
@@ -594,7 +595,16 @@ export async function crear(datos, usuario, comprobante) {
 
     creado = true;
     const pedido = await obtenerPedidoCompleto(id);
+
     if (esCliente) {
+      // El pedido ya quedó creado: si el carrito no se puede vaciar, RN-06
+      // impide enviar recordatorios cuando existe un pedido posterior.
+      try {
+        await carritoService.vaciar(idUsuario);
+      } catch (error) {
+        // eslint-disable-next-line no-console
+        console.error('[carrito] No se pudo vaciar el carrito:', error.message);
+      }
       void emailService.enviarPedidoRecibido({ pedido });
     }
     return pedido;
