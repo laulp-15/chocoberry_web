@@ -107,6 +107,8 @@ async function crearCarritoConProducto({
 
 async function crearRecordatorio({
   carritoId,
+  idUsuario = null,
+  correo = null,
   numero,
   estado,
   intentos = 0,
@@ -116,17 +118,20 @@ async function crearRecordatorio({
 }) {
   await query(
     `INSERT INTO recordatorioCarrito
-       (id_carrito, numero_recordatorio, intentos, fecha_modificacion_carrito,
-        estado, motivo, fecha_envio)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+       (id_carrito, id_usuario, numero_recordatorio, intentos,
+        fecha_modificacion_carrito, estado, motivo, fecha_envio,
+        correo_destinatario)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       carritoId,
+      idUsuario,
       numero,
       intentos,
       fechaModificacion,
       estado,
       motivo,
       fechaEnvio,
+      correo,
     ]
   );
 }
@@ -193,6 +198,7 @@ async function limpiarDatos() {
     await query('DELETE FROM recordatorioCarrito WHERE id_carrito = ?', [id]);
   }
   for (const id of idsUsuarios) {
+    await query('DELETE FROM recordatorioCarrito WHERE id_usuario = ?', [id]);
     await query('DELETE FROM usuario WHERE id = ?', [id]);
   }
   for (const id of idsProductos) {
@@ -255,8 +261,12 @@ describe('QuickPy - carritos elegibles', () => {
     expect(item).toEqual({
       id_carrito: carritoId,
       numero_recordatorio: 1,
+      fecha_modificacion_carrito: expect.stringMatching(
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/
+      ),
     });
     expect(Object.keys(item).sort()).toEqual([
+      'fecha_modificacion_carrito',
       'id_carrito',
       'numero_recordatorio',
     ]);
@@ -555,13 +565,15 @@ describe('QuickPy - carritos elegibles', () => {
     expect(ids).not.toContain(pendienteReciente.carritoId);
   });
 
-  it('excluye un correo rechazado de forma permanente aunque el carrito cambie (RN-13)', async () => {
-    const { carritoId } = await crearCarritoConProducto({
+  it('excluye un correo rechazado de forma permanente aunque el carrito cambie o se elimine (RN-13)', async () => {
+    const { cliente, carritoId } = await crearCarritoConProducto({
       sufijo: '81',
       horas: 3,
     });
     await crearRecordatorio({
       carritoId,
+      idUsuario: cliente.id,
+      correo: cliente.correo,
       numero: 1,
       estado: 'fallido',
       intentos: 3,
@@ -572,6 +584,13 @@ describe('QuickPy - carritos elegibles', () => {
 
     const respuesta = await consultarElegibles();
     expect(idsElegibles(respuesta)).not.toContain(carritoId);
+
+    await query('DELETE FROM carrito WHERE id = ?', [carritoId]);
+    const carritoNuevo = await crearCarrito(cliente.id, haceHoras(3));
+    await agregarLinea(carritoNuevo.id);
+
+    const despuesDeLimpiar = await consultarElegibles();
+    expect(idsElegibles(despuesDeLimpiar)).not.toContain(carritoNuevo.id);
   });
 
   it('ignora recordatorios de un ciclo anterior al modificar el carrito', async () => {
@@ -596,6 +615,9 @@ describe('QuickPy - carritos elegibles', () => {
     expect(item).toEqual({
       id_carrito: carritoId,
       numero_recordatorio: 1,
+      fecha_modificacion_carrito: expect.stringMatching(
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/
+      ),
     });
   });
 });

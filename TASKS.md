@@ -6,14 +6,14 @@
 | Campo | Valor |
 | --- | --- |
 | Proyecto | ChocoBerry — QuickPy Cart |
-| Versión | 1.0 |
-| Responsable | Laura , Mariana y Ana María |
-| Fecha | 2026-12-02 |
+| Versión | 1.1 |
+| Responsable | Laura, Mariana y Ana María |
+| Fecha | 2026-12-06 |
 | Estado | Borrador |
 
 ## 1. Objetivo
 
-Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos abandonados y, mediante el backend Express, envía hasta 3 recordatorios por correo con Brevo) en tareas pequeñas, ordenadas y verificables, cada una ligada a los requisitos de PROJECT_SPEC.md (v1.5) y a las fases de PLAN.md (v1.0), sin alterar pedidos, ventas, entregas, usuarios ni autenticación existentes.
+Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos abandonados y, mediante el backend Express, envía hasta 3 recordatorios por correo con Brevo) en tareas pequeñas, ordenadas y verificables, cada una ligada a los requisitos de PROJECT_SPEC.md (v1.6) y a las fases de PLAN.md (v1.1), sin alterar pedidos, ventas, entregas, usuarios ni autenticación existentes.
 
 ## 2. Reglas de ejecución
 
@@ -77,8 +77,8 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RNF-04, RNF-05; CONSTITUTION §4 y §6
 - **Archivos afectados:** `quickpy_cart/app/` (`__init__.py`, `main.py`, `config.py`, `schedule_rules.py`, `backend_client.py`, `reminder_runner.py`, `log_setup.py`), `quickpy_cart/tests/`, `quickpy_cart/requirements.txt`, `quickpy_cart/.env.example`, `.gitignore`
 - **Dependencias:** T01
-- **Responsable:** Integrante 1 -Mariana 
-- **Estado:** Pendiente
+- **Responsable:** Integrante 1 - Mariana
+- **Estado:** En revisión
 
 **Actividades:**
 
@@ -88,18 +88,18 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 
 **Criterio de finalización:** `pip install -r requirements.txt` funciona en un entorno limpio y `.env` no aparece en `git status`.
 
-**Evidencia:** commit y captura de la instalación.
+**Evidencia:** commit y captura de la instalación (pendiente de adjuntar para pasar a Completada).
 
 ---
 
 ### T03 — Escribir y aplicar la migración de base de datos
 
 - **Objetivo:** crear la persistencia necesaria sin tocar otras tablas.
-- **Resultado esperado:** tablas `carrito`, `productoCarrito`, `recordatorioCarrito` y dos campos nuevos en `usuario` aplicados en desarrollo.
-- **Requisitos relacionados:** RF-01, RF-04, RF-06, RF-07; RN-12; RNF-02
-- **Archivos afectados:** `database/` (solo la migración de QuickPy Cart)
+- **Resultado esperado:** tablas `carrito`, `productoCarrito`, `recordatorioCarrito` y dos campos nuevos en `usuario` aplicados en desarrollo; `recordatorioCarrito` ampliada después con `id_usuario` y `correo_destinatario` (migración 017).
+- **Requisitos relacionados:** RF-01, RF-04, RF-06, RF-07; RN-12, RN-13; RNF-02
+- **Archivos afectados:** `database/` (solo las migraciones de QuickPy Cart: 016 y 017)
 - **Dependencias:** T01
-- **Responsable:** Integrante 2 -Laura
+- **Responsable:** Integrante 2 - Laura
 - **Estado:** Completada
 
 **Actividades:**
@@ -109,10 +109,11 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - [X] Crear `recordatorioCarrito` con unicidad por carrito + número + fecha de modificación.
 - [X] Agregar `acepta_recordatorios` (falso por defecto) y `fecha_cambio_recordatorios` a `usuario`.
 - [X] Aplicar las llaves foráneas decididas en T01.
+- [X] Ampliar `recordatorioCarrito` con `id_usuario` y `correo_destinatario` (migración 017, aplicada durante la T08) para conservar el rechazo permanente de RN-13 aunque se elimine el carrito.
 
 **Criterio de finalización:** la migración se aplica y se revierte sin errores y no altera datos ni tablas existentes.
 
-**Evidencia:** `database/migrations/016_quickpy_cart.sql` y `database/migrations/016_quickpy_cart_rollback.sql`; aplicación, reversión y reaplicación verificadas sobre MariaDB 10.4 sin cambios en los conteos de usuarios (22), pedidos (71) ni líneas de pedido (94).
+**Evidencia:** `database/migrations/016_quickpy_cart.sql` y `database/migrations/016_quickpy_cart_rollback.sql`; aplicación, reversión y reaplicación verificadas sobre MariaDB 10.4 sin cambios en los conteos de usuarios (22), pedidos (71) ni líneas de pedido (94). Ampliación en `database/migrations/017_quickpy_recordatorio_usuario.sql` y su rollback.
 
 ---
 
@@ -123,7 +124,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RNF-04; CONSTITUTION §6 y §8
 - **Archivos afectados:** configuración del repositorio en GitHub
 - **Dependencias:** T01
-- **Responsable:** Integrante 1 -Mariana
+- **Responsable:** Integrante 1 - Mariana
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -169,7 +170,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RNF-02; CA-09; CP-12
 - **Archivos afectados:** `backend/src/middlewares/serviceKey.js`, `backend/src/config/env.js`, `backend/.env.example`, `backend/tests/quickpyAuth.test.js`
 - **Dependencias:** T03
-- **Responsable:** Integrante 2 -Laura
+- **Responsable:** Integrante 2 - Laura
 - **Estado:** Completada
 
 **Actividades:**
@@ -187,11 +188,11 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 ### T07 — Endpoint de carritos elegibles
 
 - **Objetivo:** que el backend decida a quién escribir sin registrar aún el envío.
-- **Resultado esperado:** `GET /quickpy/carritos-elegibles` devuelve `id_carrito` y `numero_recordatorio`, sin escribir en `recordatorioCarrito`.
+- **Resultado esperado:** `GET /quickpy/carritos-elegibles` devuelve `id_carrito`, `numero_recordatorio` y `fecha_modificacion_carrito`, sin escribir en `recordatorioCarrito`.
 - **Requisitos relacionados:** RF-02; RN-01 a RN-06, RN-09, RN-11, RN-13; CA-01 a CA-04, CA-13, CA-18
 - **Archivos afectados:** `backend/src/routes/quickpy.routes.js`, `backend/src/controllers/quickpy.controller.js`, `backend/src/services/quickpy.service.js`, `backend/src/models/recordatorioCarrito.model.js`, `backend/src/validators/quickpy.validator.js`, `backend/src/config/quickpy.js`, `backend/tests/quickpyElegibles.test.js`
-- **Dependencias:** T05, T06
-- **Responsable:** Integrante 2-Laura
+- **Dependencias:** T05, T06; migración 017
+- **Responsable:** Integrante 2 - Laura
 - **Estado:** Completada
 
 **Actividades:**
@@ -203,45 +204,50 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - [x] Devolver solo el umbral más alto (RN-11); T08 registra los anteriores como omitidos.
 - [x] Incluir los fallidos reintentables.
 - [x] Incluir los recordatorios «pendiente» de más de 30 minutos.
+- [x] Devolver también `fecha_modificacion_carrito` para que T08 pueda revalidar.
+- [x] Comprobar el rechazo permanente por cliente y dirección (RN-13, migración 017), no por carrito.
 
 **Criterio de finalización:** un carrito de 1 h 59 min no aparece y uno de 2 h 01 min sí (CP-24, CP-25).
 
-**Evidencia:** `backend/src/routes/quickpy.routes.js`, `backend/src/services/quickpy.service.js`, `backend/src/models/recordatorioCarrito.model.js` y `backend/tests/quickpyElegibles.test.js`; 12 pruebas aprobadas (incluye CP-24, CP-25 y verificación de que T07 no inserta omitidos) y suite completa de 315 pruebas aprobadas.
+**Evidencia:** `backend/src/routes/quickpy.routes.js`, `backend/src/services/quickpy.service.js`, `backend/src/models/recordatorioCarrito.model.js` y `backend/tests/quickpyElegibles.test.js`; 12 pruebas aprobadas (incluye CP-24, CP-25, el contrato con `fecha_modificacion_carrito`, RN-13 por usuario/correo y la verificación de que T07 no inserta omitidos) y suite completa de 332 pruebas aprobadas.
 
 ---
 
 ### T08 — Endpoint de solicitud de envío con validación y registro
 
 - **Objetivo:** validar de nuevo en el momento del envío, registrar el resultado y las omisiones por umbral superado.
-- **Resultado esperado:** `POST /quickpy/recordatorios` registra `pendiente` y luego `enviado`, `fallido` u `omitido`; también registra como omitidos los umbrales anteriores no enviados.
+- **Resultado esperado:** `POST /quickpy/recordatorios` revalida, registra `pendiente` y luego `enviado`, `fallido` u `omitido`; también registra como omitidos los umbrales anteriores no enviados. Si el adaptador de correo de T09 no está configurado, responde `503 QUICKPY_EMAIL_NOT_CONFIGURED` sin registrar nada.
 - **Requisitos relacionados:** RF-04, RF-05; RN-10, RN-11, RN-13; CA-07, CA-08, CA-14, CA-20, CA-24, CA-27; CP-05, CP-06, CP-19, CP-20, CP-27, CP-34, CP-35
-- **Archivos afectados:** `backend/` (ruta, controlador y servicio de recordatorios)
-- **Dependencias:** T07
-- **Responsable:** Integrante 2-Laura
-- **Estado:** Pendiente
+- **Archivos afectados:** `backend/src/validators/quickpy.validator.js`, `backend/src/services/quickpy.service.js`, `backend/src/services/quickpyEmail.service.js`, `backend/src/controllers/quickpy.controller.js`, `backend/src/routes/quickpy.routes.js`, `backend/src/models/recordatorioCarrito.model.js`, `backend/src/config/quickpy.js`, `backend/tests/quickpyRecordatorios.test.js`, `database/migrations/017_quickpy_recordatorio_usuario.sql` y su rollback
+- **Dependencias:** T07; migración 017
+- **Responsable:** Integrante 2 - Laura
+- **Estado:** Completada
 
 **Actividades:**
 
-- [ ] Revalidar carrito sin cambios, sin pedido posterior y cliente apto.
-- [ ] Registrar `pendiente` antes de enviar; la unicidad evita duplicados.
-- [ ] Manejar hasta 3 intentos, fallo permanente y pendientes de más de 30 minutos.
-- [ ] Registrar omisiones con su motivo, incluidos los umbrales anteriores no enviados («umbral superado», RN-11).
-- [ ] Responder estado, motivo y `limite_alcanzado`.
+- [x] Revalidar carrito sin cambios, sin pedido posterior y cliente apto.
+- [x] Registrar `pendiente` antes de enviar; la unicidad y `FOR UPDATE` evitan duplicados.
+- [x] Manejar hasta 3 intentos, fallo permanente y pendientes de más de 30 minutos.
+- [x] Registrar omisiones con su motivo, incluidos los umbrales anteriores no enviados («umbral superado», RN-11).
+- [x] Responder `id_carrito`, `numero_recordatorio`, estado, motivo y `limite_alcanzado`.
+- [x] Revertir el `pendiente` o restaurar el registro previo cuando el proveedor informa `limite_alcanzado`.
+- [x] Reintentar transacciones ante deadlocks de MySQL sin duplicar correos.
+- [x] Dejar el adaptador de correo como marcador de posición de T09 (`estaDisponible` + `503`).
 
 **Criterio de finalización:** dos solicitudes simultáneas del mismo carrito producen un solo correo. Además, si se cumplen varios umbrales, se envía solo el más alto y los anteriores quedan omitidos (CP-34, CP-35).
 
-**Evidencia:** pruebas CP-06, CP-19, CP-20, CP-27, CP-34, CP-35 y registros de `recordatorioCarrito`.
+**Evidencia:** `backend/tests/quickpyRecordatorios.test.js`; 17 pruebas aprobadas (CP-05, CP-06, CP-19, CP-20, CP-27, CP-34, CP-35, RN-06, RN-09, RN-13, concurrencia, límite diario, reintentos y restauración). Migración `017_quickpy_recordatorio_usuario.sql` aplicada con 9/9 registros rellenados. Suite completa de 332 pruebas aprobadas.
 
 ---
 
 ### T09 — Correo del recordatorio y envío con Brevo
 
-- **Objetivo:** armar y enviar el correo con el servicio de correo existente.
-- **Resultado esperado:** correo en español, HTML y texto plano, sin fotos, enviado con Brevo respetando el límite diario.
-- **Requisitos relacionados:** RF-03; RNF-01, RNF-03; RN-08; CA-05, CA-10, CA-19, CA-22; CP-03, CP-26, CP-29
-- **Archivos afectados:** `backend/` (plantilla y servicio de correo nuevos; reutilizar el servicio de Brevo existente)
+- **Objetivo:** armar y enviar el correo con el servicio de correo existente, y clasificar los rechazos del proveedor.
+- **Resultado esperado:** correo en español, HTML y texto plano, sin fotos, enviado con Brevo respetando el límite diario; el adaptador provisional de T08 queda reemplazado y los rechazos permanentes del destinatario se informan como `permanente: true`.
+- **Requisitos relacionados:** RF-03; RNF-01, RNF-03; RN-08, RN-10, RN-13; CA-05, CA-10, CA-19, CA-22, CA-24; CP-03, CP-26, CP-29, CP-32
+- **Archivos afectados:** `backend/` (plantilla y servicio de correo nuevos; reemplaza el adaptador provisional `backend/src/services/quickpyEmail.service.js`; reutilizar el servicio de Brevo existente)
 - **Dependencias:** T08
-- **Responsable:** Integrante 2-Laura
+- **Responsable:** Integrante 2 - Laura
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -249,11 +255,13 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - [ ] Crear la plantilla con nombre, productos (presentación, cantidad, subtotal), total estimado sin domicilio y aviso de disponibilidad.
 - [ ] Variar el texto según el número y marcar el 3.º como último aviso.
 - [ ] Incluir el botón «Volver a mi carrito» y el enlace de baja.
+- [ ] Reemplazar el adaptador provisional de T08: `estaDisponible()` verdadero y contrato `{ ok, permanente, limite_alcanzado, motivo }`.
+- [ ] Clasificar los rechazos del proveedor: permanente solo para rechazos del destinatario (dirección inválida, buzón inexistente, contacto bloqueado); temporal para tiempos de espera, errores del servidor y límite de velocidad; los errores de configuración (por ejemplo, clave de Brevo inválida) no se marcan como rechazo permanente.
 - [ ] Llevar el conteo diario y detener los envíos al llegar a 200 sin contarlo como fallo.
 
-**Criterio de finalización:** el correo de prueba llega con el contenido de CA-10 y a los 200 envíos se detiene.
+**Criterio de finalización:** el correo de prueba llega con el contenido de CA-10, a los 200 envíos se detiene y un rechazo permanente de prueba queda como *fallido* definitivo sin reintentos (CP-32).
 
-**Evidencia:** capturas del correo y log del conteo diario.
+**Evidencia:** capturas del correo, log del conteo diario y prueba CP-32.
 
 ---
 
@@ -261,21 +269,21 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 
 - **Objetivo:** eliminar carritos sin modificaciones por más de 14 días.
 - **Resultado esperado:** `POST /quickpy/carritos/limpiar` elimina carritos y productos sin afectar pedidos ni registros de recordatorios.
-- **Requisitos relacionados:** RF-07; RN-14; CA-26; CP-33
+- **Requisitos relacionados:** RF-07; RN-13, RN-14; CA-24, CA-26; CP-32, CP-33
 - **Archivos afectados:** `backend/` (ruta, controlador y servicio)
-- **Dependencias:** T06, T03
-- **Responsable:** Integrante 2-Laura
+- **Dependencias:** T06, T03; migración 017
+- **Responsable:** Integrante 2 - Laura
 - **Estado:** Pendiente
 
 **Actividades:**
 
 - [ ] Aceptar el plazo de conservación (14 por defecto).
-- [ ] Eliminar el carrito con sus productos y conservar los registros de recordatorios.
+- [ ] Eliminar el carrito con sus productos y conservar los registros de recordatorios, incluido el rechazo permanente por cliente y dirección (migración 017).
 - [ ] Devolver la cantidad eliminada sin datos personales.
 
-**Criterio de finalización:** un carrito de 91 días se elimina y uno de 89 se conserva.
+**Criterio de finalización:** un carrito de 14 días se elimina y uno de 13 se conserva; el rechazo permanente de un cliente sigue vigente después de eliminar su carrito.
 
-**Evidencia:** prueba CP-33.
+**Evidencia:** pruebas CP-33 y CP-32.
 
 ---
 
@@ -286,7 +294,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RNF-02, RNF-04; CA-23, CA-29; CP-30, CP-37
 - **Archivos afectados:** `quickpy_cart/app/config.py`, `quickpy_cart/app/log_setup.py`, `quickpy_cart/tests/`
 - **Dependencias:** T02
-- **Responsable:** Integrante 1-Mariana
+- **Responsable:** Integrante 1 - Mariana
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -309,7 +317,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RN-07; CA-15; CP-10
 - **Archivos afectados:** `quickpy_cart/app/schedule_rules.py`, `quickpy_cart/tests/`
 - **Dependencias:** T11
-- **Responsable:** Integrante 1-Mariana
+- **Responsable:** Integrante 1 - Mariana
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -326,22 +334,24 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 
 ### T13 — Cliente HTTP del backend con reintentos
 
-- **Objetivo:** comunicarse con el backend y reintentar ante fallos de conexión.
-- **Resultado esperado:** `backend_client.py` con 3 reintentos (5, 15 y 45 s) que no cuentan como intentos de envío.
-- **Requisitos relacionados:** RF-02, RF-03, RF-07; RNF-06; CP-13
+- **Objetivo:** comunicarse con el backend, cumplir el contrato de la T07 y la T08, y reintentar ante fallos de conexión.
+- **Resultado esperado:** `backend_client.py` con 3 reintentos (5, 15 y 45 s) que no cuentan como intentos de envío, y que devuelve en el POST la fecha de modificación y los umbrales recibidos.
+- **Requisitos relacionados:** RF-02, RF-03, RF-07; RN-11; RNF-06; CP-13
 - **Archivos afectados:** `quickpy_cart/app/backend_client.py`, `quickpy_cart/tests/`
 - **Dependencias:** T11
-- **Responsable:** Integrante 1-Mariana
+- **Responsable:** Integrante 1 - Mariana
 - **Estado:** Pendiente
 
 **Actividades:**
 
 - [ ] Implementar consultar elegibles, solicitar envío y solicitar limpieza.
-- [ ] Enviar la clave de servicio en cada solicitud.
+- [ ] Enviar la clave de servicio en la cabecera `x-quickpy-key` en cada solicitud.
+- [ ] En el POST de envío, enviar `id_carrito`, `numero_recordatorio`, la `fecha_modificacion_carrito` recibida en la consulta (ISO UTC) y los umbrales `recordatorio1Horas`, `recordatorio2Horas` y `recordatorio3Horas` usados en esa consulta.
+- [ ] No reintentar con esperas los códigos `409 UMBRAL_NO_ALCANZADO` ni `503 QUICKPY_EMAIL_NOT_CONFIGURED`: registrarlos y seguir.
 - [ ] Descartar respuestas con formato inesperado y registrar el error.
 - [ ] Probar con la espera simulada.
 
-**Criterio de finalización:** ante un backend sin respuesta se hacen 3 reintentos y se registra el error sin detener el servicio.
+**Criterio de finalización:** ante un backend sin respuesta se hacen 3 reintentos y se registra el error sin detener el servicio; el POST incluye la fecha y los umbrales de la consulta.
 
 **Evidencia:** informe de pytest.
 
@@ -354,13 +364,14 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RF-02, RF-03, RF-07; RNF-01, RNF-05, RNF-06; CA-07
 - **Archivos afectados:** `quickpy_cart/app/reminder_runner.py`, `quickpy_cart/app/main.py`, `quickpy_cart/tests/`
 - **Dependencias:** T12, T13, T07, T08, T10
-- **Responsable:** Integrante 1-Mariana
+- **Responsable:** Integrante 1 - Mariana
 - **Estado:** Pendiente
 
 **Actividades:**
 
 - [ ] Procesar cada carrito con una pausa corta; si uno falla, seguir con el siguiente.
 - [ ] Detener los envíos de la pasada si el backend informa `limite_alcanzado`.
+- [ ] Si el backend responde `503` por correo no configurado, dejar de solicitar envíos, registrar el motivo y seguir con la limpieza.
 - [ ] Fuera de horario, hacer solo la limpieza.
 - [ ] Modo `--scheduled` con APScheduler solo para desarrollo.
 - [ ] Escribir el resumen en el log (enviados, fallidos, omitidos, eliminados).
@@ -378,7 +389,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RF-01; CA-17; CP-22
 - **Archivos afectados:** `frontend/` (solo el módulo del carrito, respetando su estilo)
 - **Dependencias:** T05
-- **Responsable:** Integrante 3-Ana 
+- **Responsable:** Integrante 3 - Ana
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -401,7 +412,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RF-06; RN-12; CA-25, CA-28; CP-18, CP-31, CP-36
 - **Archivos afectados:** `frontend/` (registro y «Mi cuenta» > «Mis datos»); `backend/` (registro y endpoint de preferencia)
 - **Dependencias:** T03, T15
-- **Responsable:** Integrante 3-Ana(frontend) con Integrante 2-Laura (endpoint)
+- **Responsable:** Integrante 3 - Ana (frontend) con Integrante 2 - Laura (endpoint)
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -423,7 +434,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RF-06; RNF-02; CA-06, CA-21; CP-11, CP-28
 - **Archivos afectados:** `backend/` (ruta y servicio de baja, con crypto); `frontend/` (vista nueva)
 - **Dependencias:** T09, T16
-- **Responsable:** Integrante 2-Laura (token) e Integrante 3-Ana (vista)
+- **Responsable:** Integrante 2 - Laura (token) e Integrante 3 - Ana (vista)
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -445,7 +456,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RF-03; CA-16; CP-21
 - **Archivos afectados:** `frontend/` (ruta del carrito y login, cambio mínimo)
 - **Dependencias:** T09, T15
-- **Responsable:** Integrante 3-Ana
+- **Responsable:** Integrante 3 - Ana
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -466,7 +477,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RNF-04, RNF-05; CA-20, CA-29; CP-37
 - **Archivos afectados:** `.github/workflows/quickpy-cart.yml`
 - **Dependencias:** T04, T14
-- **Responsable:** Integrante 1-Mariana
+- **Responsable:** Integrante 1 - Mariana
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -489,7 +500,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RF-01 a RF-07; RNF-05
 - **Archivos afectados:** ninguno nuevo (se registran errores en la sección 9)
 - **Dependencias:** T09, T14, T15, T16, T17, T18, T19
-- **Responsable:** Integrante 3-Ana, con apoyo de todo el equipo
+- **Responsable:** Integrante 3 - Ana, con apoyo de todo el equipo
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -512,7 +523,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RN-01 a RN-14; RNF-02, RNF-04
 - **Archivos afectados:** pruebas del backend (según su convención)
 - **Dependencias:** T07, T08, T09, T10
-- **Responsable:** Integrante 3-Ana, con apoyo de Integrante 2-Laura
+- **Responsable:** Integrante 3 - Ana, con apoyo de Integrante 2 - Laura
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -534,7 +545,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** CA-01 a CA-29; CP-01 a CP-37
 - **Archivos afectados:** documento de la matriz de pruebas
 - **Dependencias:** T20, T21
-- **Responsable:** Integrante 3-Ana
+- **Responsable:** Integrante 3 - Ana
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -556,7 +567,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** RNF-03, RNF-02, RNF-04; CA-10, CA-23; CP-29, CP-30
 - **Archivos afectados:** ninguno
 - **Dependencias:** T22
-- **Responsable:** Integrante 3-Ana
+- **Responsable:** Integrante 3 - Ana
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -578,7 +589,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Requisitos relacionados:** CONSTITUTION §3 y §5; PROJECT_SPEC §17
 - **Archivos afectados:** ninguno
 - **Dependencias:** T20
-- **Responsable:** Integrante 3-Ana
+- **Responsable:** Integrante 3 - Ana
 - **Estado:** Pendiente
 
 **Actividades:**
@@ -606,7 +617,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 
 - [ ] Documentar instalación y ejecución (`--once` y `--scheduled`).
 - [ ] Explicar funcionalidades, variables y workflow.
-- [ ] Registrar limitaciones y errores conocidos (cron de GitHub que se desactiva tras 60 días sin actividad).
+- [ ] Registrar limitaciones y errores conocidos (cron de GitHub que se desactiva tras 60 días sin actividad; rebotes asíncronos del proveedor de correo fuera del alcance de la clasificación de rechazos).
 
 **Criterio de finalización:** una persona ajena al equipo puede ejecutar el servicio siguiendo el README.
 
@@ -645,14 +656,14 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 
 | Tarea | Responsable | Estado | Evidencia |
 | --- | --- | --- | --- |
-| T01 | Todo el equipo | Completada | [Enlace] |
-| T02 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
-| T03 | Integrante 2 — [Laura] | Completada | `database/migrations/016_quickpy_cart.sql`, `016_quickpy_cart_rollback.sql` |
+| T01 | Todo el equipo | Completada | PLAN.md actualizado |
+| T02 | Integrante 1 — [Mariana] | En revisión | [Pendiente: commit y captura de la instalación] |
+| T03 | Integrante 2 — [Laura] | Completada | `database/migrations/016_quickpy_cart.sql`, `016_quickpy_cart_rollback.sql`, `017_quickpy_recordatorio_usuario.sql` |
 | T04 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
 | T05 | Integrante 2 — [Laura] | Completada | `backend/src/routes/carrito.routes.js`, `backend/src/services/carrito.service.js`, `backend/tests/carrito.test.js` |
 | T06 | Integrante 2 — [Laura] | Completada | `backend/src/middlewares/serviceKey.js`, `backend/tests/quickpyAuth.test.js` |
 | T07 | Integrante 2 — [Laura] | Completada | `backend/src/routes/quickpy.routes.js`, `backend/src/services/quickpy.service.js`, `backend/tests/quickpyElegibles.test.js` |
-| T08 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
+| T08 | Integrante 2 — [Laura] | Completada | `backend/src/services/quickpy.service.js`, `backend/src/services/quickpyEmail.service.js`, `backend/tests/quickpyRecordatorios.test.js`, `database/migrations/017_quickpy_recordatorio_usuario.sql` |
 | T09 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
 | T10 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
 | T11 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
@@ -683,6 +694,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 | RF-05 | T08 |
 | RF-06 | T03, T16, T17 |
 | RF-07 | T03, T10, T13, T14 |
+| RN-13 | T03, T07, T08, T09, T10 |
 | RNF-01 | T09, T14 |
 | RNF-02 | T06, T11, T17, T23 |
 | RNF-03 | T09, T23 |
@@ -705,4 +717,4 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Tareas completadas:** 0 de 26
 - **Pruebas ejecutadas:** 0
 - **Errores pendientes:** 0
-- **Observaciones:** Pendientes de aprobación en PLAN.md §15: dependencias `tzdata` y `pytest-cov`, y llaves foráneas de `recordatorioCarrito` y `productoCarrito` (T01).
+- **Observaciones:** las decisiones del plan (`tzdata`, `pytest-cov` y llaves foráneas) ya fueron aprobadas en la T01. Siguen abiertas la T09 (correo real con Brevo y clasificación de rechazos permanentes), la T10, las tareas de Python (T02 a T04, T11 a T14 y T19) y las de frontend (T15 a T18).

@@ -14,6 +14,19 @@ export const listarCarritosElegibles = asyncHandler(async (req, res) => {
   );
 });
 
+export const solicitarRecordatorio = asyncHandler(async (req, res) => {
+  const resultado = await quickpyService.solicitarRecordatorio(
+    req.validado.body
+  );
+
+  return sendSuccess(
+    res,
+    resultado,
+    'Solicitud de recordatorio procesada exitosamente.'
+  );
+});
+
 export default {
   listarCarritosElegibles,
+  solicitarRecordatorio,
 };
