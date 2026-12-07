@@ -245,23 +245,23 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Objetivo:** armar y enviar el correo con el servicio de correo existente, y clasificar los rechazos del proveedor.
 - **Resultado esperado:** correo en español, HTML y texto plano, sin fotos, enviado con Brevo respetando el límite diario; el adaptador provisional de T08 queda reemplazado y los rechazos permanentes del destinatario se informan como `permanente: true`.
 - **Requisitos relacionados:** RF-03; RNF-01, RNF-03; RN-08, RN-10, RN-13; CA-05, CA-10, CA-19, CA-22, CA-24; CP-03, CP-26, CP-29, CP-32
-- **Archivos afectados:** `backend/` (plantilla y servicio de correo nuevos; reemplaza el adaptador provisional `backend/src/services/quickpyEmail.service.js`; reutilizar el servicio de Brevo existente)
+- **Archivos afectados:** `backend/src/services/emailService.js`, `backend/src/services/quickpyEmail.service.js`, `backend/src/services/quickpyBajaToken.service.js`, `backend/src/models/recordatorioCarrito.model.js`, `backend/src/config/env.js`, `backend/src/config/quickpy.js`, `backend/.env.example`, `backend/tests/emailService.test.js`, `backend/tests/emailServiceSmtp.test.js`, `backend/tests/quickpyEmail.test.js`, `backend/tests/quickpyEmailModel.test.js`, `backend/tests/quickpyBajaToken.test.js`
 - **Dependencias:** T08
 - **Responsable:** Integrante 2 - Laura
-- **Estado:** Pendiente
+- **Estado:** Completada.
 
 **Actividades:**
 
-- [ ] Crear la plantilla con nombre, productos (presentación, cantidad, subtotal), total estimado sin domicilio y aviso de disponibilidad.
-- [ ] Variar el texto según el número y marcar el 3.º como último aviso.
-- [ ] Incluir el botón «Volver a mi carrito» y el enlace de baja.
-- [ ] Reemplazar el adaptador provisional de T08: `estaDisponible()` verdadero y contrato `{ ok, permanente, limite_alcanzado, motivo }`.
-- [ ] Clasificar los rechazos del proveedor: permanente solo para rechazos del destinatario (dirección inválida, buzón inexistente, contacto bloqueado); temporal para tiempos de espera, errores del servidor y límite de velocidad; los errores de configuración (por ejemplo, clave de Brevo inválida) no se marcan como rechazo permanente.
-- [ ] Llevar el conteo diario y detener los envíos al llegar a 200 sin contarlo como fallo.
+- [x] Crear la plantilla con nombre, productos (presentación, cantidad, subtotal), total estimado sin domicilio y la línea de CA-22, sin bloque de aviso.
+- [x] Variar el texto según el número y marcar el 3.º como último aviso.
+- [x] Incluir el botón «Volver a mi carrito» y el enlace de baja firmado con HMAC.
+- [x] Reemplazar el adaptador provisional de T08: `estaDisponible()` verdadero y contrato `{ ok, permanente, limite_alcanzado, motivo }`.
+- [x] Clasificar los rechazos del proveedor: permanente solo para rechazos del destinatario (dirección inválida, buzón inexistente, contacto bloqueado); temporal para tiempos de espera, errores del servidor y límite de velocidad; los errores de configuración (por ejemplo, clave de Brevo inválida) no se marcan como rechazo permanente.
+- [x] Llevar el conteo diario de 05:00 a 05:00 UTC (día de Bogotá), permitir el envío 200 y detener el 201 sin contarlo como fallo.
 
 **Criterio de finalización:** el correo de prueba llega con el contenido de CA-10, a los 200 envíos se detiene y un rechazo permanente de prueba queda como *fallido* definitivo sin reintentos (CP-32).
 
-**Evidencia:** capturas del correo, log del conteo diario y prueba CP-32.
+**Evidencia:** `backend/tests/emailService.test.js`, `backend/tests/emailServiceSmtp.test.js`, `backend/tests/quickpyEmail.test.js`, `backend/tests/quickpyEmailModel.test.js` y `backend/tests/quickpyBajaToken.test.js`; 29 pruebas T09 aprobadas y suite completa de 360 pruebas aprobadas. El conteo diario se registra como `[quickpy] Correos del día: 0/200` en la prueba real. Envío real con Brevo SMTP a un correo propio aprobado con `{ ok: true, permanente: false, limite_alcanzado: false }`; la clasificación de rechazo permanente se cubrió con pruebas sintéticas.
 
 ---
 
@@ -664,7 +664,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 | T06 | Integrante 2 — [Laura] | Completada | `backend/src/middlewares/serviceKey.js`, `backend/tests/quickpyAuth.test.js` |
 | T07 | Integrante 2 — [Laura] | Completada | `backend/src/routes/quickpy.routes.js`, `backend/src/services/quickpy.service.js`, `backend/tests/quickpyElegibles.test.js` |
 | T08 | Integrante 2 — [Laura] | Completada | `backend/src/services/quickpy.service.js`, `backend/src/services/quickpyEmail.service.js`, `backend/tests/quickpyRecordatorios.test.js`, `database/migrations/017_quickpy_recordatorio_usuario.sql` |
-| T09 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
+| T09 | Integrante 2 — [Laura] | Completada | `backend/src/services/emailService.js`, `backend/src/services/quickpyEmail.service.js`, `backend/src/services/quickpyBajaToken.service.js`, `backend/tests/emailService.test.js`, `backend/tests/emailServiceSmtp.test.js`, `backend/tests/quickpyEmail.test.js`, `backend/tests/quickpyEmailModel.test.js`, `backend/tests/quickpyBajaToken.test.js` |
 | T10 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
 | T11 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
 | T12 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
@@ -714,7 +714,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 ## 13. Cierre
 
 - **Estado del proyecto:** Pendiente
-- **Tareas completadas:** 0 de 26
-- **Pruebas ejecutadas:** 0
+- **Tareas completadas:** 6 de 26 (T01, T05, T06, T07, T08 y T09)
+- **Pruebas ejecutadas:** 360
 - **Errores pendientes:** 0
-- **Observaciones:** las decisiones del plan (`tzdata`, `pytest-cov` y llaves foráneas) ya fueron aprobadas en la T01. Siguen abiertas la T09 (correo real con Brevo y clasificación de rechazos permanentes), la T10, las tareas de Python (T02 a T04, T11 a T14 y T19) y las de frontend (T15 a T18).
+- **Observaciones:** las decisiones del plan (`tzdata`, `pytest-cov` y llaves foráneas) ya fueron aprobadas en la T01. La T09 quedó implementada, probada y con envío real verificado por Brevo SMTP a un correo propio. Siguen abiertas la T10, las tareas de Python (T02 a T04, T11 a T14 y T19) y las de frontend (T15 a T18).

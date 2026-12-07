@@ -7,6 +7,9 @@ export const UMBRALES_POR_DEFECTO = {
 export const MAX_INTENTOS = 3;
 export const PENDIENTE_MINUTOS = 30;
 export const VENTANA_RECORDATORIOS_HORAS = 24;
+export const LIMITE_DIARIO_CORREOS = 200;
+export const RUTA_BAJA_RECORDATORIOS = '/recordatorios/baja';
+export const PROPOSITO_TOKEN_BAJA = 'baja_recordatorios';
 export const MOTIVO_UMBRAL_SUPERADO = 'umbral superado';
 export const MOTIVO_RECHAZO_PERMANENTE = 'rechazo permanente';
 export const MOTIVO_CARRITO_MODIFICADO = 'carrito modificado';
@@ -27,6 +30,9 @@ export default {
   MAX_INTENTOS,
   PENDIENTE_MINUTOS,
   VENTANA_RECORDATORIOS_HORAS,
+  LIMITE_DIARIO_CORREOS,
+  RUTA_BAJA_RECORDATORIOS,
+  PROPOSITO_TOKEN_BAJA,
   MOTIVO_UMBRAL_SUPERADO,
   MOTIVO_RECHAZO_PERMANENTE,
   MOTIVO_CARRITO_MODIFICADO,

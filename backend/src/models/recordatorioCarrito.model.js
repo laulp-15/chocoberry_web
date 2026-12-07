@@ -103,6 +103,26 @@ export async function listarElegibles({
   ]);
 }
 
+export async function contarCorreosDelDia({
+  desde,
+  hasta,
+  cortePendiente,
+}) {
+  const filas = await query(
+    `SELECT COUNT(*) AS total
+       FROM recordatorioCarrito
+      WHERE fecha_envio >= ?
+        AND fecha_envio < ?
+        AND (
+          estado = 'enviado'
+          OR (estado = 'pendiente' AND fecha_envio >= ?)
+        )`,
+    [desde, hasta, cortePendiente]
+  );
+
+  return Number(filas[0]?.total ?? 0);
+}
+
 export async function obtenerContexto(conexion, idCarrito) {
   const filas = await ejecutar(
     `SELECT c.id AS id_carrito,
@@ -393,6 +413,7 @@ export async function eliminarPorId(conexion, id) {
 
 export default {
   listarElegibles,
+  contarCorreosDelDia,
   obtenerContexto,
   listarProductosActivos,
   existePedidoPosterior,

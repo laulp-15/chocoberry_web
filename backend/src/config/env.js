@@ -26,7 +26,8 @@ if (process.env.NODE_ENV !== 'test') {
     'CLOUDINARY_CLOUD_NAME',
     'CLOUDINARY_API_KEY',
     'CLOUDINARY_API_SECRET',
-    'QUICKPY_SERVICE_KEY'
+    'QUICKPY_SERVICE_KEY',
+    'QUICKPY_UNSUBSCRIBE_SECRET'
   );
 }
 const missing = required.filter((key) => !process.env[key]);
@@ -50,6 +51,11 @@ export const env = {
   quickpyServiceKey:
     process.env.QUICKPY_SERVICE_KEY ||
     (process.env.NODE_ENV === 'test' ? 'quickpy-test-key' : ''),
+  quickpyUnsubscribeSecret:
+    process.env.QUICKPY_UNSUBSCRIBE_SECRET ||
+    (process.env.NODE_ENV === 'test'
+      ? 'quickpy-test-unsubscribe-secret'
+      : ''),
   jwt: {
     secret: process.env.JWT_SECRET,
     expiresIn: process.env.JWT_EXPIRES_IN || '1d',
