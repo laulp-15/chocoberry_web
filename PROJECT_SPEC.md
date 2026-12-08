@@ -5,22 +5,17 @@
 | Campo | Valor |
 |---|---|
 | Proyecto | ChocoBerry — QuickPy Cart |
-| Versión | 1.5 |
+| Versión | 1.6 |
 | Responsable | Laura Ulloa, Mariana Cardona y Ana María Mesa |
-| Fecha | 2026-12-01 |
+| Fecha | 2026-12-06 |
 | Estado | Para revisión final |
 
 ## 1. Descripción general
-QuickPy Cart es un servicio en Python que se integra con la aplicación web ChocoBerry (Fresas Medellín) para detectar carritos de compra
-abandonados y enviarles una secuencia de recordatorios por correo electrónico para que retomen su pedido.
-
-Resuelve la pérdida de ventas por carritos que los clientes dejan sin confirmar y reduce el seguimiento manual que hoy hace la emprendedora.
-Está dirigido a los clientes registrados de ChocoBerry y, como beneficiaria, a la administradora del negocio.
+QuickPy Cart es un servicio en Python que se integra con la aplicación web ChocoBerry (Fresas Medellín) para detectar carritos de compra abandonados y enviarles una secuencia de recordatorios por correo electrónico para que retomen su pedido.
+Resuelve la pérdida de ventas por carritos que los clientes dejan sin confirmar y reduce el seguimiento manual que hoy hace la emprendedora. Está dirigido a los clientes registrados de ChocoBerry y, como beneficiaria, a la administradora del negocio.
 ## 2. Objetivos
 ### Objetivo general
-
-Desarrollar un servicio automatizado en Python que identifique carritos abandonados y envíe recordatorios por correo electrónico a los
-clientes registrados, sin alterar el funcionamiento actual del carrito, los pedidos ni las ventas de ChocoBerry.
+Desarrollar un servicio automatizado en Python que identifique carritos abandonados y envíe recordatorios por correo electrónico a los clientes registrados, sin alterar el funcionamiento actual del carrito, los pedidos ni las ventas de ChocoBerry.
 ### Objetivos específicos
 1. Detectar periódicamente los carritos abandonados según reglas de inactividad configurables.
 2. Enviar una secuencia limitada (máximo 3) de recordatorios claros y personalizados por correo a cada cliente elegible, sin duplicados y deteniéndola cuando el cliente actúe.
@@ -32,7 +27,6 @@ clientes registrados, sin alterar el funcionamiento actual del carrito, los pedi
 - **Beneficio esperado:** más pedidos confirmados a partir de carritos abandonados y menos seguimiento manual por chat.
 ## 4. Alcance
 ### Incluye
-
 - Persistencia del carrito en el backend (tablas y migración nuevas de QuickPy Cart) para poder detectar su abandono.
 - Detección periódica de carritos abandonados.
 - Envío de una secuencia de hasta 3 recordatorios por correo electrónico al cliente.
@@ -50,27 +44,33 @@ clientes registrados, sin alterar el funcionamiento actual del carrito, los pedi
 - Cambios en pedidos, pagos, ventas, entregas, usuarios (salvo los campos de autorización y baja y la casilla del registro) y autenticación existentes.
 ## 5. Requisitos funcionales
 ### RF-01 — Registrar la actividad del carrito
-
 - **Descripción:** cuando un cliente autenticado agrega, modifica, elimina o vacía productos del carrito, el backend guarda el carrito y su fecha de última modificación. Al confirmar el pedido, el carrito queda vacío. Hoy el carrito no se guarda en la base de datos: esta funcionalidad agrega su persistencia mediante una migración nueva, el frontend debe informar al backend cada cambio del carrito y, al iniciar sesión, cargar el carrito guardado: el backend es la fuente de verdad y el cliente ve el mismo carrito en cualquier dispositivo.
-- **Entrada:** acción del cliente sobre el carrito. - **Salida:** carrito actualizado y fecha de última modificación registrada.
+- **Entrada:** acción del cliente sobre el carrito.
+- **Salida:** carrito actualizado y fecha de última modificación registrada.
 ### RF-02 — Detectar carritos abandonados
 - **Descripción:** de forma periódica, el servicio consulta al backend los carritos elegibles: con al menos un producto activo, de clientes activos con correo válido y autorización vigente para recibir recordatorios, cuya inactividad ya alcanzó el umbral del siguiente recordatorio de la secuencia (1.º a las 2 h, 2.º a las 72 h y 3.º a los 5 días) y que aún no lo han recibido, además de los recordatorios fallidos que aún pueden reintentarse (RF-04).
-- **Entrada:** parámetros de la secuencia, del horario y del límite diario (ver RNF-04). - **Salida:** lista de carritos elegibles, cada uno con su identificador y el número de recordatorio que le corresponde.
+- **Entrada:** parámetros de la secuencia, del horario y del límite diario (ver RNF-04).
+- **Salida:** lista de carritos elegibles, cada uno con su identificador, el número de recordatorio que le corresponde y la fecha de última modificación del carrito.
 ### RF-03 — Enviar el recordatorio por correo
 - **Descripción:** por cada carrito elegible, el servicio Python solicita al backend el envío del recordatorio; el backend lo valida, arma el correo en español y lo envía con su servicio de correo existente (Brevo). El correo incluye el nombre del cliente, los productos (nombre, presentación, cantidad, subtotal), el total estimado, un enlace para volver al carrito y el enlace para dejar de recibir recordatorios. El correo no incluye fotos de los productos. El texto varía según el número de recordatorio y el 3.º indica que es el último aviso. El enlace al carrito lleva al inicio de sesión si el cliente no la tiene iniciada y, al ingresar, lo regresa al carrito.
-- **Entrada:** identificador del carrito y número de recordatorio. - **Salida:** correo enviado al cliente y resultado devuelto al servicio.
+- **Entrada:** identificador del carrito, número de recordatorio, fecha de última modificación recibida en la consulta y los umbrales usados en ella.
+- **Salida:** correo enviado al cliente y resultado devuelto al servicio.
 ### RF-04 — Registrar el resultado del recordatorio
 - **Descripción:** antes de enviar, el backend registra el recordatorio como *pendiente*; después lo actualiza a *enviado* o *fallido*. Si se omite por una regla de negocio, se registra como *omitido* con el motivo. Ante un fallo temporal se reintenta en las siguientes ejecuciones, hasta 3 intentos en total (campo `intentos`); un fallo permanente o el tercer intento fallido dejan el recordatorio como *fallido* definitivo y la secuencia continúa con el siguiente número en su momento. El registro no contiene datos sensibles.
-- **Entrada:** resultado del intento de envío. - **Salida:** registro del recordatorio con número, estado, fecha y motivo (si aplica).
+- **Entrada:** resultado del intento de envío.
+- **Salida:** registro del recordatorio con número, estado, fecha y motivo (si aplica).
 ### RF-05 — Validar antes de enviar
 - **Descripción:** justo antes de cada envío el backend verifica de nuevo, en el momento del envío, que el carrito siga abandonado (no modificado, no convertido en pedido, sin que ese número de recordatorio ya se haya registrado). Si cambió, el recordatorio se omite.
-- **Entrada:** carrito elegible. - **Salida:** envío confirmado u omisión registrada.
+- **Entrada:** carrito elegible.
+- **Salida:** envío confirmado u omisión registrada.
 ### RF-06 — Gestionar la autorización y la baja de recordatorios
 - **Descripción:** el cliente autoriza recibir recordatorios con una casilla (sin marcar por defecto) en el registro; los clientes existentes quedan sin autorización hasta aceptarla desde «Mi cuenta», en el apartado «Mis datos». Cada correo incluye un enlace seguro de baja que abre una vista con un botón de confirmación; el backend guarda la preferencia y la fecha del cambio, y el servicio deja de enviarle correos. Requiere dos campos nuevos en `usuario`, un cambio en el registro, la casilla en «Mis datos» y vistas nuevas en el frontend. El cliente puede volver a autorizar desde la misma casilla; la autorización solo la cambia el propio cliente.
-- **Entrada:** aceptación de la casilla, o clic y confirmación en el enlace de baja. - **Salida:** preferencia y fecha guardadas, y mensaje de confirmación al cliente.
+- **Entrada:** aceptación de la casilla, o clic y confirmación en el enlace de baja.
+- **Salida:** preferencia y fecha guardadas, y mensaje de confirmación al cliente.
 ### RF-07 — Eliminar carritos inactivos
 - **Descripción:** de forma periódica, el servicio solicita al backend eliminar los carritos (con sus productos) cuya última modificación tenga más de 14 días, hayan recibido recordatorios o no. El plazo es un parámetro del servicio (ver RNF-04). No afecta pedidos ni ventas ya creados. Los registros de recordatorios se conservan según la sección 15 aunque se elimine el carrito.
-- **Entrada:** plazo de conservación (14 días por defecto). - **Salida:** carritos inactivos eliminados y cantidad eliminada registrada en el log (sin datos personales).
+- **Entrada:** plazo de conservación (14 días por defecto).
+- **Salida:** carritos inactivos eliminados y cantidad eliminada registrada en el log (sin datos personales).
 ## 6. Requisitos no funcionales
 - **RNF-01 (Rendimiento):** una ejecución completa con hasta 100 carritos elegibles debe terminar en menos de 5 minutos en el entorno de despliegue, sin superar el límite diario de correos asignado a QuickPy Cart (200 de los 300 diarios del plan gratuito de Brevo, compartidos con los correos del backend).
 - **RNF-02 (Seguridad):** los endpoints de QuickPy Cart solo aceptan solicitudes del servicio mediante una clave guardada en variables de entorno; la clave de servicio y la configuración sensible no aparecen en el código ni en los logs (Python no maneja credenciales de correo); los logs no incluyen correos, nombres ni direcciones; las consultas SQL son parametrizadas.
@@ -82,25 +82,21 @@ clientes registrados, sin alterar el funcionamiento actual del carrito, los pedi
 | Tecnología | Función | Obligatoria |
 |---|---|---|
 | Python 3.11+, APScheduler, Requests, python-dotenv y pytest | Servicio de recordatorios, programación periódica, comunicación HTTP con el backend, variables de entorno y pruebas | Sí |
-| Node.js, Express y MySQL | Endpoints nuevos, validación y envío de correos del backend; Almacenamiento (acceso solo mediante el backend) | Sí |
+| Node.js, Express y MySQL | Endpoints nuevos, validación y envío de correos del backend; almacenamiento (acceso solo mediante el backend) | Sí |
 | Brevo (servicio de correo del backend) | Envío de correos, solicitado por Python al backend | Sí |
 | GitHub Actions (cron, Variables y Secrets) | Ejecución horaria del servicio en producción (modo de ejecución única) y parámetros de configuración | Sí |
 | React | Sincronización del carrito con el backend (RF-01) y vista de baja (RF-06) | Sí |
 | Git y GitHub | Control de versiones | Sí |
 ## 8. Arquitectura propuesta
-- **Estilo arquitectónico:** servicio independiente en Python que se comunica por HTTP con el backend existente (cliente-servidor). - **Motivo:** cumple el requisito de usar Python, aísla la funcionalidad del resto del sistema y respeta la regla de no conectarse directamente a MySQL.
+- **Estilo arquitectónico:** servicio independiente en Python que se comunica por HTTP con el backend existente (cliente-servidor).
+- **Motivo:** cumple el requisito de usar Python, aísla la funcionalidad del resto del sistema y respeta la regla de no conectarse directamente a MySQL.
 - **Reparto de responsabilidades:** Python decide cuándo (planificador, horario, ritmo de envío, reintentos y logs); el backend decide a quién (elegibilidad y validación en el momento del envío), arma y envía el correo, registra los resultados y lleva el conteo diario.
 - **Componentes principales:** planificador (APScheduler) y cliente HTTP en Python; en el backend, los endpoints nuevos de Express, el armado del correo, el envío con el servicio de correo existente (Brevo) y el registro de resultados.
-
 > La arquitectura técnica detallada se desarrolla en `PLAN.md`.
 ## 9. Estructura inicial de carpetas
 ```text
 chocoberry/
-├── CONSTITUTION.md
-├── PROJECT_SPEC.md
-├── PLAN.md
-├── TASKS.md
-├── README.md
+├── CONSTITUTION.md, PROJECT_SPEC.md, PLAN.md, TASKS.md, README.md
 ├── backend/          # archivos nuevos de QuickPy Cart y la casilla de autorización en el registro
 ├── database/         # solo la migración de QuickPy Cart
 ├── frontend/         # solo sincronización del carrito (RF-01), casilla en registro y en «Mis datos», y vistas de baja (RF-06)
@@ -109,20 +105,27 @@ chocoberry/
 ```
 ## 10. Módulos
 ### Módulo 1 — Planificador
-
-- **Responsabilidad:** ejecutar la detección de carritos en el intervalo configurado. - **Funciones:** programar tareas con APScheduler (modo programado: desarrollo o servidor siempre activo) y ejecutar una sola pasada (modo de ejecución única: producción, disparado cada hora por GitHub Actions). - **Requisitos relacionados:** RF-02, RNF-05.
+- **Responsabilidad:** ejecutar la detección de carritos en el intervalo configurado.
+- **Funciones:** programar tareas con APScheduler (modo programado: desarrollo o servidor siempre activo) y ejecutar una sola pasada (modo de ejecución única: producción, disparado cada hora por GitHub Actions).
+- **Requisitos relacionados:** RF-02, RNF-05.
 ### Módulo 2 — Cliente del backend
-- **Responsabilidad:** comunicarse con los endpoints de QuickPy Cart. - **Funciones:** consultar carritos elegibles, solicitar el envío de cada recordatorio, solicitar la limpieza de carritos inactivos, recibir el resultado y reintentar ante fallos de conexión. - **Requisitos relacionados:** RF-02, RF-03, RF-07, RNF-06.
+- **Responsabilidad:** comunicarse con los endpoints de QuickPy Cart.
+- **Funciones:** consultar carritos elegibles, solicitar el envío de cada recordatorio, solicitar la limpieza de carritos inactivos, recibir el resultado y reintentar ante fallos de conexión.
+- **Requisitos relacionados:** RF-02, RF-03, RF-07, RNF-06.
 ### Módulo 3 — Correo (en el backend)
-- **Responsabilidad:** construir y enviar el recordatorio con el servicio de correo existente. - **Funciones:** validar en el momento del envío, armar el contenido (HTML y texto plano), enviar con Brevo, controlar el límite diario y registrar el resultado. - **Requisitos relacionados:** RF-03, RF-04, RF-05, RNF-03.
+- **Responsabilidad:** construir y enviar el recordatorio con el servicio de correo existente.
+- **Funciones:** validar en el momento del envío, armar el contenido (HTML y texto plano), enviar con Brevo, controlar el límite diario y registrar el resultado.
+- **Requisitos relacionados:** RF-03, RF-04, RF-05, RNF-03.
 ### Módulo 4 — Backend de QuickPy Cart (Express)
-- **Responsabilidad:** exponer los datos y la persistencia que necesita el servicio. - **Funciones:** guardar el carrito, listar carritos elegibles, registrar recordatorios, gestionar la baja, eliminar carritos inactivos. - **Requisitos relacionados:** RF-01, RF-02, RF-04, RF-06, RF-07, RNF-02.
+- **Responsabilidad:** exponer los datos y la persistencia que necesita el servicio.
+- **Funciones:** guardar el carrito, listar carritos elegibles, registrar recordatorios, gestionar la baja, eliminar carritos inactivos.
+- **Requisitos relacionados:** RF-01, RF-02, RF-04, RF-06, RF-07, RNF-02.
 ## 11. Entidades y datos principales
 | Entidad o dato | Atributo | Tipo | Propósito |
 |---|---|---|---|
 | carrito (nueva) | id, id_usuario (único), fecha_ultima_modificacion | int, int, datetime | Un carrito por cliente y su última actividad; se elimina si se elimina el usuario o por inactividad de más de 14 días (RF-07) |
 | productoCarrito (nueva) | id, id_carrito, id_producto, id_presentacion, cantidad_productos, letras_fresas, mensaje_tarjeta, id_color_glaseado | int, varchar | Productos del carrito con la misma personalización que `productoPedido`; no guarda precios (se calculan con la presentación vigente); sus relaciones no deben impedir que la administradora elimine o desactive productos, presentaciones o colores |
-| recordatorioCarrito (nueva) | id, id_carrito, numero_recordatorio, intentos, fecha_modificacion_carrito, estado, motivo, fecha_envio | int, datetime, varchar | Trazabilidad, secuencia y control de duplicados (único por carrito, número y fecha de modificación); sus registros se conservan al menos 14 días aunque se elimine el carrito (RF-07) |
+| recordatorioCarrito (nueva) | id, id_carrito, id_usuario, correo_destinatario, numero_recordatorio, intentos, fecha_modificacion_carrito, estado, motivo, fecha_envio | int, varchar, datetime | Trazabilidad, secuencia y control de duplicados (único por carrito, número y fecha de modificación); se conserva al menos 14 días aunque se elimine el carrito (RF-07) y guarda cliente y dirección para recordar el rechazo permanente (RN-13) |
 | usuario (existente) | nombres, correo, estado, id_rol, acepta_recordatorios (nuevo, falso por defecto), fecha_cambio_recordatorios (nuevo) | varchar, boolean, datetime | Destinatario (rol Cliente), autorización y baja |
 | producto (existente) | nombre, estado, id_categoria | varchar, boolean, int | Excluir productos inactivos del correo |
 | categoria (existente) | nombre, estado | varchar, boolean | Excluir del correo los productos de categorías inactivas |
@@ -130,10 +133,12 @@ chocoberry/
 | pedido (existente) | fecha, id_usuario | datetime, int | Detectar pedidos posteriores a la última modificación del carrito (RN-06) |
 ## 12. Gestión de estado
 - **Estados que cambian:** el recordatorio pasa de *pendiente* a *enviado*, *fallido* (reintentable hasta 3 intentos en total) u *omitido*; el carrito avanza en la secuencia (0 a 3 recordatorios enviados) y vuelve a 0 si el cliente lo modifica.
-- **Cómo se administrarán:** se guardan en MySQL mediante el backend; el servicio no guarda estado local, por lo que puede reiniciarse sin perder información. - **Si no aplica:** no aplica gestión de estado en la interfaz salvo la confirmación de baja.
+- **Cómo se administrarán:** se guardan en MySQL mediante el backend; el servicio no guarda estado local, por lo que puede reiniciarse sin perder información.
+- **Si no aplica:** no aplica gestión de estado en la interfaz salvo la confirmación de baja.
 ## 13. Interfaz de usuario
 - **Tipo:** correo electrónico y una vista web mínima de confirmación de baja.
-- **Pantalla o vista 1 (correo):** asunto, saludo con el nombre, lista de productos con cantidad y subtotal, total estimado, botón "Volver a mi carrito" y enlace para dejar de recibir recordatorios. - **Pantalla o vista 2 (baja):** botón de confirmación y luego un mensaje que confirma que el cliente ya no recibirá recordatorios; si el enlace no es válido, muestra un aviso.
+- **Pantalla o vista 1 (correo):** asunto, saludo con el nombre, lista de productos con cantidad y subtotal, total estimado, botón "Volver a mi carrito" y enlace para dejar de recibir recordatorios.
+- **Pantalla o vista 2 (baja):** botón de confirmación y luego un mensaje que confirma que el cliente ya no recibirá recordatorios; si el enlace no es válido, muestra un aviso.
 - **Elemento en el registro y en «Mis datos» de «Mi cuenta»:** casilla, sin marcar por defecto, "Acepto recibir recordatorios de mi carrito por correo".
 - **Accesibilidad básica:** buen contraste, sin fotos de productos en el correo, tamaño de letra legible y versión en texto plano.
 ## 14. Navegación y flujo
@@ -145,8 +150,9 @@ chocoberry/
 6. Si el cliente no actúa, el ciclo se repite hasta completar 3 recordatorios; si confirma el pedido, vacía el carrito o se da de baja, la secuencia se detiene, y si modifica el carrito se reinicia.
 7. Además, el servicio solicita al backend eliminar los carritos sin modificaciones en más de 14 días (RF-07).
 ## 15. Persistencia de datos
-- **Datos que deben guardarse:** carrito y sus productos, registro de recordatorios y autorización o baja del cliente. - **Ubicación:** base de datos MySQL, accedida únicamente por el backend.
-- **Duración:** el registro de recordatorios se conserva mínimo 14 días; un carrito sin modificaciones durante más de 14 días se elimina (RF-07).
+- **Datos que deben guardarse:** carrito y sus productos, registro de recordatorios y autorización o baja del cliente.
+- **Ubicación:** base de datos MySQL, accedida únicamente por el backend.
+- **Duración:** el registro de recordatorios se conserva mínimo 14 días, y los rechazos permanentes (RN-13) no se depuran; un carrito sin modificaciones durante más de 14 días se elimina (RF-07).
 - **Protección:** sin datos personales en logs, acceso protegido por clave de servicio y consultas parametrizadas.
 ## 16. Reglas de negocio
 - **RN-01:** solo se envían recordatorios a clientes (rol cliente) activos, con correo válido y que hayan autorizado recibirlos (sin baja).
@@ -161,11 +167,10 @@ chocoberry/
 - **RN-10:** un recordatorio con error temporal se reintenta hasta 3 intentos en total; un fallo permanente (por ejemplo, correo rechazado) no se reintenta; alcanzar el límite diario de correos no cuenta como intento fallido.
 - **RN-11:** en cada ejecución se envía como máximo un recordatorio por carrito: el del umbral más alto que ya cumple. Los números anteriores que no se habían enviado (por una autorización tardía, una caída del servicio o un reintento pendiente) se registran como *omitidos* con el motivo «umbral superado» y no se envían después.
 - **RN-12:** la autorización para recibir recordatorios solo la cambia el propio cliente; los administradores no pueden modificarla.
-- **RN-13:** si el proveedor de correo rechaza una dirección de forma permanente, no se vuelven a enviar recordatorios a esa dirección.
+- **RN-13:** si el proveedor de correo rechaza una dirección de forma permanente, no se vuelven a enviar recordatorios a esa dirección. El rechazo se recuerda por cliente y dirección aunque se elimine el carrito; si el cliente cambia su correo, la dirección nueva no queda bloqueada.
 - **RN-14:** un carrito sin modificaciones durante más de 14 días se elimina junto con sus productos; la limpieza no cuenta dentro del límite diario de correos ni afecta pedidos ni ventas.
 ## 17. Restricciones negativas
 El sistema **NO** debe:
-
 - Conectarse directamente a MySQL desde Python.
 - Crear, modificar o cancelar pedidos, ni vaciar o alterar carritos por su cuenta, salvo eliminar los carritos inactivos por más de 14 días (RF-07).
 - Incluir en el correo datos de pago, contraseñas, teléfono o dirección completa del cliente.
@@ -214,7 +219,7 @@ El sistema **NO** debe:
 - **CA-21:** dado un enlace de baja alterado o de otro cliente, cuando se abre, entonces no cambia ninguna preferencia y se muestra el aviso de enlace no válido.
 - **CA-22:** el correo muestra el total estimado sin domicilio y aclara que la disponibilidad y la fecha de entrega se confirman al hacer el pedido.
 - **CA-23:** los logs de una ejecución no contienen correos, nombres ni direcciones de clientes.
-- **CA-24:** dado un correo rechazado de forma permanente, cuando se ejecuta el servicio de nuevo, entonces no se vuelve a enviar a esa dirección.
+- **CA-24:** dado un correo rechazado de forma permanente, cuando se ejecuta el servicio de nuevo (aunque el carrito se haya eliminado), entonces no se vuelve a enviar a esa dirección.
 - **CA-25:** dado un administrador, cuando intenta cambiar la autorización de recordatorios de un cliente, entonces el sistema no lo permite.
 - **CA-26:** dado un carrito sin modificaciones hace más de 14 días, cuando se ejecuta la limpieza, entonces se elimina con sus productos; y uno modificado hace 13 días se conserva.
 - **CA-27:** dado un carrito que ya cumple los umbrales del 1.º y del 2.º recordatorio, cuando se ejecuta el servicio, entonces el cliente recibe un solo correo (el 2.º) y el 1.º queda *omitido* con el motivo «umbral superado».
@@ -254,7 +259,7 @@ El sistema **NO** debe:
 | CP-29 | RN-08 | Revisión del contenido del correo | Total estimado sin domicilio y aviso de que disponibilidad y fecha se confirman al pedir |
 | CP-30 | RNF-02 | Revisión de los logs de una ejecución | No contienen correos, nombres ni direcciones |
 | CP-31 | RN-12 | Un administrador intenta cambiar la autorización de un cliente | No se permite |
-| CP-32 | RN-13 | Correo rechazado de forma permanente | No se vuelve a enviar a esa dirección |
+| CP-32 | RN-13 | Correo rechazado de forma permanente, aunque el carrito se haya eliminado | No se vuelve a enviar a esa dirección |
 | CP-33 | RF-07 | Un carrito modificado hace 13 días y otro hace 15 días | Solo el segundo se elimina, con sus productos |
 | CP-34 | RN-11 | Cliente que acepta los recordatorios con un carrito de 80 h sin cambios | Recibe solo el 2.º recordatorio; el 1.º queda *omitido* («umbral superado») |
 | CP-35 | RN-11 | Servicio caído 4 días con carritos que cumplen varios umbrales | Un solo correo por carrito (el del umbral más alto) al volver |
@@ -277,8 +282,7 @@ El sistema **NO** debe:
 5. Planificador, workflow de GitHub Actions con sus Variables y Secrets, integración y vista de baja.
 6. Pruebas completas y documentación (README y manual técnico).
 ## 23. Resultado esperado
-Un servicio Python que, cada cierto tiempo, revisa los carritos de ChocoBerry y envía una secuencia de hasta 3 recordatorios por correo a los clientes que dejaron productos sin confirmar, registra el
-resultado de cada envío, respeta la baja del cliente y no altera el funcionamiento de pedidos, ventas ni entregas.
+Un servicio Python que, cada cierto tiempo, revisa los carritos de ChocoBerry y envía una secuencia de hasta 3 recordatorios por correo a los clientes que dejaron productos sin confirmar, registra el resultado de cada envío, respeta la baja del cliente y no altera el funcionamiento de pedidos, ventas ni entregas.
 ## 24. Definición de terminado
 - [ ] Requisitos obligatorios implementados.
 - [ ] Restricciones respetadas.
@@ -289,9 +293,7 @@ resultado de cada envío, respeta la baja del cliente y no altera el funcionamie
 ## 25. Registro de cambios
 | Versión | Fecha | Modificación | Responsable |
 |---|---|---|---|
-| 1.0 | 2026-11-29 | Especificación inicial | Laura Ulloa, Mariana Cardona y Ana María Mesa |
-| 1.1 | 2026-11-29 | Se define la secuencia de hasta 3 recordatorios y se confirma la persistencia del carrito mediante migración | Laura Ulloa, Mariana Cardona y Ana María Mesa |
-| 1.2 | 2026-11-29 | Secuencia 2 h / 72 h / 5 días, autorización y baja, reintentos de envío, límite de correos y ejecución en producción | Laura Ulloa, Mariana Cardona y Ana María Mesa |
-| 1.3 | 2026-11-30 | El backend envía los correos (Python solo los solicita), ajuste de entidades según el script de BD, nuevas reglas RN-11 a RN-13 y criterios y pruebas adicionales | Laura Ulloa, Mariana Cardona y Ana María Mesa |
+| 1.0–1.3 | 2026-11-29 y 2026-11-30 | Especificación inicial; secuencia de recordatorios; persistencia del carrito; autorización y baja; reintentos; el backend envía los correos; reglas RN-11 a RN-13 | Laura Ulloa, Mariana Cardona y Ana María Mesa |
 | 1.4 | 2026-12-01 | Parámetros en variables de GitHub Actions (sin tabla `configuracion`), ejecución con GitHub Actions, en RN-11 se omiten los recordatorios anteriores, conservación de carritos por 14 días (RF-07, RN-14), casilla en «Mis datos», categorías inactivas ocultas y correo sin fotos | Laura Ulloa, Mariana Cardona y Ana María Mesa |
 | 1.5 | 2026-12-01 | Se condensa el formato (líneas unidas y sin espacios redundantes) para no superar las 300 líneas; el contenido no cambia | Laura Ulloa, Mariana Cardona y Ana María Mesa |
+| 1.6 | 2026-12-06 | `recordatorioCarrito` guarda `id_usuario` y `correo_destinatario` (migración 017) para conservar el rechazo permanente (RN-13); la consulta de elegibles devuelve la fecha de modificación y el envío la recibe junto con los umbrales; CP-32 y CA-24 cubren el carrito eliminado | Laura Ulloa, Mariana Cardona y Ana María Mesa |

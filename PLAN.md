@@ -171,15 +171,16 @@ chocoberry/
 ### Módulo 3 — Correo y reglas de envío (Backend)
 
 - **Responsabilidad:** decidir a quién escribir, validar, armar el correo y enviarlo.
-- **Entradas:** `id_carrito` y `numero_recordatorio` enviados por Python.
+- **Entradas:** `id_carrito`, `numero_recordatorio`, `fecha_modificacion_carrito` y los umbrales usados por Python (`recordatorio1Horas`, `recordatorio2Horas`, `recordatorio3Horas`).
 - **Procesamiento:**
   1. Vuelve a validar en el momento del envío (RF-05): carrito sin cambios, sin pedido posterior (RN-06), cliente activo, con correo válido y autorizado, productos/presentaciones/categorías activos (RN-05).
-  2. Aplica RN-11: si ya se cumplieron varios umbrales, envía solo el más alto y registra los anteriores como *omitidos* («umbral superado»).
-  3. Registra el recordatorio como *pendiente*; la restricción de unicidad evita duplicados.
-  4. Arma el correo (HTML y texto plano, sin fotos) con nombre, productos, cantidades, subtotales, total estimado sin domicilio, enlace al carrito y enlace de baja.
-  5. Lo envía con Brevo, respetando el límite de 200 diarios y las reglas RN-09, RN-10 y RN-13.
-  6. Actualiza el registro a *enviado*, *fallido* u *omitido* y responde a Python.
-- **Salidas:** correo enviado y resultado del recordatorio.
+  2. Aplica RN-11: si ya se cumplieron varios umbrales, envía solo el más alto y registra los anteriores como *omitidos* («umbral superado»). Si el número solicitado es menor que el actual responde *omitido* sin escribir; si es mayor responde `409 UMBRAL_NO_ALCANZADO`.
+  3. Si el adaptador de correo no está configurado (T09), responde `503 QUICKPY_EMAIL_NOT_CONFIGURED` antes de registrar el *pendiente*.
+  4. Registra el recordatorio como *pendiente*; la restricción de unicidad y el bloqueo `FOR UPDATE` evitan duplicados.
+  5. Arma el correo (HTML y texto plano, sin fotos) con nombre, productos, cantidades, subtotales, total estimado sin domicilio, enlace al carrito y enlace de baja.
+  6. Lo envía con Brevo, respetando el límite de 200 diarios y las reglas RN-09, RN-10 y RN-13. Si se alcanza el límite diario, revierte el *pendiente* (o restaura el registro previo) y responde `limite_alcanzado: true`.
+  7. Actualiza el registro a *enviado*, *fallido* u *omitido* y responde a Python.
+- **Salidas:** correo enviado y resultado del recordatorio (`id_carrito`, `numero_recordatorio`, `estado`, `motivo`, `limite_alcanzado`).
 - **Requisitos relacionados:** RF-03, RF-04, RF-05, RN-01 a RN-13, RNF-03.
 
 ### Módulo 4 — Backend de QuickPy Cart (Express + MySQL)
@@ -223,8 +224,8 @@ chocoberry/
 1. GitHub Actions inicia el servicio con `--once`.
 2. Python lee las variables y valida que no falte ninguna.
 3. Python revisa el horario en hora de Bogotá.
-4. Dentro del horario, pide al backend los carritos elegibles y recibe una lista con `id_carrito` y `numero_recordatorio`.
-5. Por cada carrito solicita el envío. El backend revalida, registra *pendiente*, arma el correo y lo envía con Brevo.
+4. Dentro del horario, pide al backend los carritos elegibles y recibe una lista con `id_carrito`, `numero_recordatorio` y `fecha_modificacion_carrito`.
+5. Por cada carrito solicita el envío enviando también `fecha_modificacion_carrito` y los umbrales. El backend revalida, registra *pendiente*, arma el correo y lo envía con Brevo.
 6. El backend registra *enviado*, *fallido* u *omitido* y responde a Python. Python anota el resultado y sigue con el siguiente.
 7. Python solicita la limpieza de carritos con más de 14 días sin cambios.
 8. Python escribe el resumen en el log y termina.
@@ -240,18 +241,18 @@ chocoberry/
 |---|---|---|---|
 | `carrito` (id_usuario único, fecha_ultima_modificacion) | int, datetime (UTC) | React → backend | MySQL |
 | `productoCarrito` (producto, presentación, cantidad_productos, letras_fresas, mensaje_tarjeta, id_color_glaseado) | int, varchar | React → backend | MySQL (sin precios) |
-| `recordatorioCarrito` (id_carrito, numero_recordatorio, intentos, fecha_modificacion_carrito, estado, motivo, fecha_envio) | int, datetime, varchar | Backend | MySQL |
+| `recordatorioCarrito` (id_carrito, id_usuario, numero_recordatorio, intentos, fecha_modificacion_carrito, estado, motivo, fecha_envio, correo_destinatario) | int, datetime, varchar | Backend | MySQL |
 | `usuario.acepta_recordatorios` y `fecha_cambio_recordatorios` | boolean, datetime | React (cliente) → backend | MySQL |
-| Lista de carritos elegibles | JSON: `id_carrito`, `numero_recordatorio` | Backend | Python |
-| Solicitud de envío | JSON: `id_carrito`, `numero_recordatorio` | Python | Backend |
-| Resultado del envío | JSON: estado, motivo, `limite_alcanzado` | Backend | Python |
+| Lista de carritos elegibles | JSON: `id_carrito`, `numero_recordatorio`, `fecha_modificacion_carrito` | Backend | Python |
+| Solicitud de envío | JSON: `id_carrito`, `numero_recordatorio`, `fecha_modificacion_carrito`, umbrales opcionales | Python | Backend |
+| Resultado del envío | JSON: `id_carrito`, `numero_recordatorio`, estado, motivo, `limite_alcanzado` | Backend | Python |
 | Parámetros del servicio | Texto en variables de entorno | Variables y Secrets de GitHub (o `.env` en desarrollo) | Python (que los pasa al backend cuando la consulta los necesita) |
 | Token de baja | Texto firmado (HMAC) | Backend (en el correo) | Backend (al abrir el enlace) |
 
 - **Persistencia:** MySQL, accedida únicamente por el backend; el servicio Python no guarda nada. Un reinicio no pierde información. Los recordatorios se conservan al menos 14 días y los carritos sin cambios durante más de 14 días se eliminan.
 - **Parámetros y valores por defecto (definidos en el código y sobrescribibles con Variables):** `REMINDER_1_HOURS=2`, `REMINDER_2_HOURS=72`, `REMINDER_3_HOURS=120`, `SEND_START_HOUR=8`, `SEND_END_HOUR=20`, `DAILY_EMAIL_LIMIT=200`, `CART_RETENTION_DAYS=14`.
 - **Validaciones:** correo válido, cantidades positivas, producto/presentación/categoría activos, clave de servicio presente, token de baja con firma correcta y que pertenezca al cliente, consultas SQL parametrizadas, fechas en UTC y conversión a Bogotá solo para evaluar el horario.
-- **Decisión de base de datos (aprobada):** `recordatorioCarrito` apunta a `carrito`. Si la llave foránea borrara en cascada, la limpieza de 14 días eliminaría registros que se deben conservar. Por eso se usa `ON DELETE SET NULL` en `id_carrito` (la restricción de unicidad lo tolera); el registro se conserva sin enlace al carrito y sirve para auditoría y conteos. En `productoCarrito`, las llaves hacia producto, presentación y color deben permitir borrar o desactivar sin bloquear (borrado en cascada).
+- **Decisión de base de datos (aprobada):** `recordatorioCarrito` apunta a `carrito`. Si la llave foránea borrara en cascada, la limpieza de 14 días eliminaría registros que se deben conservar. Por eso se usa `ON DELETE SET NULL` en `id_carrito` (la restricción de unicidad lo tolera); el registro se conserva sin enlace al carrito y sirve para auditoría y conteos. Además, `id_usuario` y `correo_destinatario` permiten conservar el rechazo permanente de RN-13 aunque se elimine el carrito; `id_usuario` usa `ON DELETE SET NULL`. En `productoCarrito`, las llaves hacia producto, presentación y color deben permitir borrar o desactivar sin bloquear (borrado en cascada).
 
 ## 9. Diseño de interfaz
 
@@ -411,6 +412,7 @@ chocoberry/
 | 2026-12-01 | Enlace de baja y clave de servicio con el módulo `crypto` de Node | No agrega dependencias al backend | Equipo |
 | 2026-12-02 | `ON DELETE SET NULL` en `recordatorioCarrito.id_carrito` y borrado en cascada en `productoCarrito` | Conserva el historial de recordatorios tras la limpieza de 14 días sin bloquear la gestión de productos | Equipo |
 | 2026-12-02 | Se aprueban las dependencias de desarrollo `tzdata` y `pytest-cov` | Zona horaria de Bogotá en cualquier sistema y medición del 70 % de cobertura | Equipo |
+| 2026-12-06 | `recordatorioCarrito` conserva `id_usuario` y `correo_destinatario` con `ON DELETE SET NULL` en el usuario | El rechazo permanente de RN-13 sobrevive a la limpieza del carrito y a la baja del usuario | Equipo |
 
 ## 17. Resultado esperado
 

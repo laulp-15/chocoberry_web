@@ -40,6 +40,14 @@ export async function asegurarParaUsuario(idUsuario, conexion) {
   return resultado.insertId;
 }
 
+export async function eliminarInactivos(conexion, corte) {
+  const [resultado] = await conexion.execute(
+    'DELETE FROM carrito WHERE fecha_ultima_modificacion < ?',
+    [corte]
+  );
+  return Number(resultado.affectedRows);
+}
+
 /**
  * Vacía los productos del carrito y actualiza su fecha. Conserva la cabecera
  * para no perder el vínculo con los recordatorios ya registrados.
