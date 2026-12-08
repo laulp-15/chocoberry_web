@@ -4,6 +4,7 @@ import { verifyQuickpyKey } from '../middlewares/serviceKey.js';
 import { validar } from '../middlewares/validate.js';
 import {
   carritosElegiblesQuerySchema,
+  limpiezaCarritosSchema,
   solicitudRecordatorioSchema,
 } from '../validators/quickpy.validator.js';
 
@@ -21,6 +22,12 @@ router.post(
   '/recordatorios',
   validar(solicitudRecordatorioSchema),
   quickpyController.solicitarRecordatorio
+);
+
+router.post(
+  '/carritos/limpiar',
+  validar(limpiezaCarritosSchema),
+  quickpyController.limpiarCarritos
 );
 
 export default router;

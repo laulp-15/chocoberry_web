@@ -26,7 +26,20 @@ export const solicitarRecordatorio = asyncHandler(async (req, res) => {
   );
 });
 
+export const limpiarCarritos = asyncHandler(async (req, res) => {
+  const resultado = await quickpyService.limpiarCarritosInactivos(
+    req.validado.body
+  );
+
+  return sendSuccess(
+    res,
+    resultado,
+    'Carritos inactivos eliminados exitosamente.'
+  );
+});
+
 export default {
   listarCarritosElegibles,
   solicitarRecordatorio,
+  limpiarCarritos,
 };

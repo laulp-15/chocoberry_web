@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { UMBRALES_POR_DEFECTO } from '../config/quickpy.js';
+import {
+  DIAS_RETENCION_CARRITO,
+  MAX_DIAS_RETENCION_CARRITO,
+  UMBRALES_POR_DEFECTO,
+} from '../config/quickpy.js';
 
 const vacioAUndefined = (valor) =>
   valor === '' || valor === null ? undefined : valor;
@@ -85,7 +89,34 @@ export const solicitudRecordatorioSchema = z
   })
   .refine(umbralesCrecientes, opcionesUmbralesCrecientes);
 
+const cuerpoOpcional = (valor) =>
+  valor === undefined || valor === null ? {} : valor;
+
+const diasRetencionField = z.preprocess(
+  vacioAUndefined,
+  z.coerce
+    .number({
+      invalid_type_error:
+        'dias_retencion debe ser un entero entre 1 y 365.',
+    })
+    .int('dias_retencion debe ser un entero entre 1 y 365.')
+    .min(1, 'dias_retencion debe ser un entero entre 1 y 365.')
+    .max(
+      MAX_DIAS_RETENCION_CARRITO,
+      'dias_retencion debe ser un entero entre 1 y 365.'
+    )
+    .default(DIAS_RETENCION_CARRITO)
+);
+
+export const limpiezaCarritosSchema = z.preprocess(
+  cuerpoOpcional,
+  z.object({
+    dias_retencion: diasRetencionField,
+  })
+);
+
 export default {
   carritosElegiblesQuerySchema,
   solicitudRecordatorioSchema,
+  limpiezaCarritosSchema,
 };

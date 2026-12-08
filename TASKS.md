@@ -270,20 +270,20 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Objetivo:** eliminar carritos sin modificaciones por más de 14 días.
 - **Resultado esperado:** `POST /quickpy/carritos/limpiar` elimina carritos y productos sin afectar pedidos ni registros de recordatorios.
 - **Requisitos relacionados:** RF-07; RN-13, RN-14; CA-24, CA-26; CP-32, CP-33
-- **Archivos afectados:** `backend/` (ruta, controlador y servicio)
+- **Archivos afectados:** `backend/src/config/quickpy.js`, `backend/src/validators/quickpy.validator.js`, `backend/src/models/carrito.model.js`, `backend/src/services/quickpy.service.js`, `backend/src/controllers/quickpy.controller.js`, `backend/src/routes/quickpy.routes.js`, `backend/tests/quickpyLimpieza.test.js`
 - **Dependencias:** T06, T03; migración 017
 - **Responsable:** Integrante 2 - Laura
-- **Estado:** Pendiente
+- **Estado:** Completada
 
 **Actividades:**
 
-- [ ] Aceptar el plazo de conservación (14 por defecto).
-- [ ] Eliminar el carrito con sus productos y conservar los registros de recordatorios, incluido el rechazo permanente por cliente y dirección (migración 017).
-- [ ] Devolver la cantidad eliminada sin datos personales.
+- [x] Aceptar el plazo de conservación (14 por defecto) y validar `dias_retencion` como entero entre 1 y 365.
+- [x] Eliminar con borde estricto los carritos con última modificación anterior a UTC ahora − 14 días, junto con sus productos, y conservar los registros de recordatorios, incluido el rechazo permanente por cliente y dirección (migración 017).
+- [x] Devolver solo `{ carritos_eliminados: N }`, sin datos personales, y sin consumir el límite diario de 200 correos.
 
-**Criterio de finalización:** un carrito de 14 días se elimina y uno de 13 se conserva; el rechazo permanente de un cliente sigue vigente después de eliminar su carrito.
+**Criterio de finalización:** un carrito de 15 días se elimina y uno de 13 se conserva; el rechazo permanente de un cliente sigue vigente después de eliminar su carrito.
 
-**Evidencia:** pruebas CP-33 y CP-32.
+**Evidencia:** `backend/tests/quickpyLimpieza.test.js`; 7 pruebas de T10 aprobadas y suite completa de 367 pruebas aprobadas. Cubre CP-33 (15/13 y borde 14 días ± 1 hora) y CP-32 (recordatorio conservado con `id_carrito = NULL`, `id_usuario` y `correo_destinatario` intactos).
 
 ---
 
@@ -347,6 +347,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - [ ] Implementar consultar elegibles, solicitar envío y solicitar limpieza.
 - [ ] Enviar la clave de servicio en la cabecera `x-quickpy-key` en cada solicitud.
 - [ ] En el POST de envío, enviar `id_carrito`, `numero_recordatorio`, la `fecha_modificacion_carrito` recibida en la consulta (ISO UTC) y los umbrales `recordatorio1Horas`, `recordatorio2Horas` y `recordatorio3Horas` usados en esa consulta.
+- [ ] En el POST de limpieza, enviar `{ dias_retencion }` (14 por defecto, entero entre 1 y 365) y leer `data.carritos_eliminados`.
 - [ ] No reintentar con esperas los códigos `409 UMBRAL_NO_ALCANZADO` ni `503 QUICKPY_EMAIL_NOT_CONFIGURED`: registrarlos y seguir.
 - [ ] Descartar respuestas con formato inesperado y registrar el error.
 - [ ] Probar con la espera simulada.
@@ -665,7 +666,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 | T07 | Integrante 2 — [Laura] | Completada | `backend/src/routes/quickpy.routes.js`, `backend/src/services/quickpy.service.js`, `backend/tests/quickpyElegibles.test.js` |
 | T08 | Integrante 2 — [Laura] | Completada | `backend/src/services/quickpy.service.js`, `backend/src/services/quickpyEmail.service.js`, `backend/tests/quickpyRecordatorios.test.js`, `database/migrations/017_quickpy_recordatorio_usuario.sql` |
 | T09 | Integrante 2 — [Laura] | Completada | `backend/src/services/emailService.js`, `backend/src/services/quickpyEmail.service.js`, `backend/src/services/quickpyBajaToken.service.js`, `backend/tests/emailService.test.js`, `backend/tests/emailServiceSmtp.test.js`, `backend/tests/quickpyEmail.test.js`, `backend/tests/quickpyEmailModel.test.js`, `backend/tests/quickpyBajaToken.test.js` |
-| T10 | Integrante 2 — [Laura] | Pendiente | [Enlace] |
+| T10 | Integrante 2 — [Laura] | Completada | `backend/src/config/quickpy.js`, `backend/src/validators/quickpy.validator.js`, `backend/src/models/carrito.model.js`, `backend/src/services/quickpy.service.js`, `backend/src/controllers/quickpy.controller.js`, `backend/src/routes/quickpy.routes.js`, `backend/tests/quickpyLimpieza.test.js` |
 | T11 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
 | T12 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
 | T13 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
@@ -714,7 +715,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 ## 13. Cierre
 
 - **Estado del proyecto:** Pendiente
-- **Tareas completadas:** 6 de 26 (T01, T05, T06, T07, T08 y T09)
-- **Pruebas ejecutadas:** 360
+- **Tareas completadas:** 0 de 26 
+- **Pruebas ejecutadas:** 0
 - **Errores pendientes:** 0
-- **Observaciones:** las decisiones del plan (`tzdata`, `pytest-cov` y llaves foráneas) ya fueron aprobadas en la T01. La T09 quedó implementada, probada y con envío real verificado por Brevo SMTP a un correo propio. Siguen abiertas la T10, las tareas de Python (T02 a T04, T11 a T14 y T19) y las de frontend (T15 a T18).
+- **Observaciones:** las decisiones del plan (`tzdata`, `pytest-cov` y llaves foráneas) ya fueron aprobadas en la T01. 

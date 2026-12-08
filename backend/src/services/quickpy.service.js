@@ -1,4 +1,5 @@
 import {
+  DIAS_RETENCION_CARRITO,
   MAX_INTENTOS,
   MOTIVO_CARRITO_MODIFICADO,
   MOTIVO_CLIENTE_NO_ELEGIBLE,
@@ -20,6 +21,7 @@ import {
 } from '../config/quickpy.js';
 import { withTransaction } from '../config/db.js';
 import AppError from '../errors/AppError.js';
+import * as carritoModel from '../models/carrito.model.js';
 import * as recordatorioCarritoModel from '../models/recordatorioCarrito.model.js';
 import { correoField } from '../validators/common.validator.js';
 import * as quickpyEmailService from './quickpyEmail.service.js';
@@ -533,7 +535,23 @@ export async function solicitarRecordatorio({
   });
 }
 
+export async function limpiarCarritosInactivos({
+  dias_retencion: diasRetencion = DIAS_RETENCION_CARRITO,
+} = {}) {
+  const corte = fechaSql(Date.now() - diasRetencion * 24 * HORA_MS);
+
+  const eliminados = await transaccionConReintento((conexion) =>
+    carritoModel.eliminarInactivos(conexion, corte)
+  );
+
+  // eslint-disable-next-line no-console
+  console.info(`[quickpy] Carritos inactivos eliminados: ${eliminados}`);
+
+  return { carritos_eliminados: eliminados };
+}
+
 export default {
   obtenerCarritosElegibles,
   solicitarRecordatorio,
+  limpiarCarritosInactivos,
 };
