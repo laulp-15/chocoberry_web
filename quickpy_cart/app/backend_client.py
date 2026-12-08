@@ -16,9 +16,9 @@ MAX_RETRIES = 3
 RETRY_BACKOFF_SECONDS = (1, 2, 4)
 REQUEST_TIMEOUT_SECONDS = 10
 
-ABANDONED_CARTS_PATH = "/api/quickpy/carts/abandoned"
-REMINDER_SENT_PATH = "/api/quickpy/carts/{cart_id}/reminder-sent"
-REMINDER_STATUS_PATH = "/api/quickpy/carts/{cart_id}/reminder-status"
+ELIGIBLE_CARTS_PATH = "/api/quickpy/carritos-elegibles"
+REMINDER_REQUEST_PATH = "/api/quickpy/recordatorios"
+CLEANUP_PATH = "/api/quickpy/carritos/limpiar"
 
 
 class BackendClientError(Exception):
@@ -87,7 +87,7 @@ class BackendClient:
 
     def _headers(self) -> dict[str, str]:
         return {
-            "Authorization": f"Bearer {self._settings.service_key}",
+            "x-quickpy-key": self._settings.service_key,
             "Accept": "application/json",
         }
 
@@ -106,16 +106,27 @@ class BackendClient:
         )
         self._sleep(delay)
 
-    def _request(self, method: str, path: str, json: Any = None) -> Any:
+    def _request(
+        self,
+        method: str,
+        path: str,
+        json: Any = None,
+        params: Any = None,
+    ) -> Any:
         attempt = 0
         while True:
             try:
+                request_kwargs = {
+                    "headers": self._headers(),
+                    "timeout": REQUEST_TIMEOUT_SECONDS,
+                }
+                if params is not None:
+                    request_kwargs["params"] = params
+                if json is not None:
+                    request_kwargs["json"] = json
+
                 response = self._session.request(
-                    method,
-                    self._url(path),
-                    headers=self._headers(),
-                    json=json,
-                    timeout=REQUEST_TIMEOUT_SECONDS,
+                    method, self._url(path), **request_kwargs
                 )
             except (requests.ConnectionError, requests.Timeout) as exc:
                 if attempt >= MAX_RETRIES:
@@ -173,8 +184,30 @@ class BackendClient:
                     f"{method} {path} devolvió un JSON inválido", status_code=status
                 ) from exc
 
+    def get_eligible_carts(self) -> Any:
+        return self._request(
+            "GET",
+            ELIGIBLE_CARTS_PATH,
+            params=_threshold_payload(self._settings),
+        )
+
     def get_abandoned_carts(self) -> Any:
-        return self._request("GET", ABANDONED_CARTS_PATH)
+        return self.get_eligible_carts()
+
+    def request_reminder(
+        self,
+        cart_id: int | str,
+        reminder_number: int,
+        fecha_modificacion_carrito,
+        thresholds,
+    ) -> Any:
+        payload = {
+            "id_carrito": cart_id,
+            "numero_recordatorio": reminder_number,
+            "fecha_modificacion_carrito": fecha_modificacion_carrito,
+            **_threshold_payload(thresholds),
+        }
+        return self._request("POST", REMINDER_REQUEST_PATH, json=payload)
 
     def mark_reminder_sent(
         self,
@@ -183,13 +216,15 @@ class BackendClient:
         fecha_modificacion_carrito,
         thresholds,
     ) -> Any:
-        path = REMINDER_SENT_PATH.format(cart_id=cart_id)
-        payload = {
-            "numero_recordatorio": reminder_number,
-            "fecha_modificacion_carrito": fecha_modificacion_carrito,
-            **_threshold_payload(thresholds),
-        }
-        return self._request("POST", path, json=payload)
+        return self.request_reminder(
+            cart_id, reminder_number, fecha_modificacion_carrito, thresholds
+        )
 
-    def get_reminder_status(self, cart_id: int | str) -> Any:
-        return self._request("GET", REMINDER_STATUS_PATH.format(cart_id=cart_id))
+    def cleanup_carts(self, dias_retencion: int = 14) -> int:
+        response = self._request(
+            "POST", CLEANUP_PATH, json={"dias_retencion": dias_retencion}
+        )
+        data = response.get("data", response) if isinstance(response, dict) else {}
+        if isinstance(data, dict):
+            return int(data.get("carritos_eliminados", 0) or 0)
+        return 0
