@@ -4,6 +4,7 @@ The runner only talks to the backend through BackendClient. It never touches
 MySQL or sends emails directly.
 """
 
+import time
 from datetime import datetime, timezone
 
 from app.backend_client import (
@@ -15,6 +16,8 @@ from app.backend_client import (
 from app.config import Settings, load_settings
 from app.log_setup import setup_logging
 from app.schedule_rules import is_within_send_window
+
+CART_PAUSE_SECONDS = 0.5
 
 
 def _resolve_now(now: datetime | None) -> datetime:
@@ -96,7 +99,9 @@ def run_once(settings=None, client=None, now=None) -> int:
     backend = client if client is not None else BackendClient(current)
     thresholds = _thresholds(current)
     limit = current.daily_email_limit
-    processed = 0
+    sent = 0
+    failed = 0
+    omitted = 0
 
     if is_within_send_window(moment, current):
         try:
@@ -108,21 +113,26 @@ def run_once(settings=None, client=None, now=None) -> int:
             )
             carts = []
 
-        for cart in carts:
-            if processed >= limit:
+        for index, cart in enumerate(carts):
+            if sent >= limit:
                 logger.info(
                     "Límite diario alcanzado (%d); se detiene la pasada.", limit
                 )
                 break
 
+            if index > 0:
+                time.sleep(CART_PAUSE_SECONDS)
+
             cart_id = _cart_id(cart)
             if cart_id is None:
                 logger.warning("Carrito sin identificador; se omite.")
+                omitted += 1
                 continue
 
             reminder_number = _reminder_number(cart)
             if reminder_number == 0:
                 logger.info("Carrito %s sin recordatorio aplicable; se omite.", cart_id)
+                omitted += 1
                 continue
 
             modified_at = _modified_at(cart)
@@ -130,6 +140,7 @@ def run_once(settings=None, client=None, now=None) -> int:
                 logger.warning(
                     "Carrito %s sin fecha de modificación; se omite.", cart_id
                 )
+                omitted += 1
                 continue
 
             try:
@@ -141,11 +152,13 @@ def run_once(settings=None, client=None, now=None) -> int:
                     "Carrito %s ya no requiere recordatorio (409); se omite.",
                     cart_id,
                 )
+                omitted += 1
                 continue
             except EmailNotConfiguredError:
                 logger.warning(
                     "Correo no configurado en el backend (503); se detiene la pasada."
                 )
+                failed += 1
                 break
             except BackendClientError as exc:
                 logger.warning(
@@ -153,6 +166,7 @@ def run_once(settings=None, client=None, now=None) -> int:
                     cart_id,
                     exc.status_code,
                 )
+                failed += 1
                 continue
 
             data = _unwrap_data(response)
@@ -161,27 +175,37 @@ def run_once(settings=None, client=None, now=None) -> int:
                     "Carrito %s devolvió una respuesta inesperada; se omite.",
                     cart_id,
                 )
+                failed += 1
                 continue
+
+            estado = data.get("estado")
+            if estado == "enviado":
+                sent += 1
+                logger.info(
+                    "Recordatorio %d enviado para carrito %s.",
+                    reminder_number,
+                    cart_id,
+                )
+            elif estado == "omitido":
+                omitted += 1
+                logger.info(
+                    "Carrito %s no enviado (estado %s); se continúa.",
+                    cart_id,
+                    estado,
+                )
+            else:
+                failed += 1
+                logger.info(
+                    "Carrito %s no enviado (estado %s); se continúa.",
+                    cart_id,
+                    estado,
+                )
 
             if data.get("limite_alcanzado"):
                 logger.info(
                     "El backend informó límite diario alcanzado; se detiene la pasada."
                 )
                 break
-
-            if data.get("estado") == "enviado":
-                processed += 1
-                logger.info(
-                    "Recordatorio %d enviado para carrito %s.",
-                    reminder_number,
-                    cart_id,
-                )
-            else:
-                logger.info(
-                    "Carrito %s no enviado (estado %s); se continúa.",
-                    cart_id,
-                    data.get("estado"),
-                )
     else:
         logger.info(
             "Fuera de la ventana de envío de Bogotá; no se solicitan recordatorios."
@@ -197,8 +221,11 @@ def run_once(settings=None, client=None, now=None) -> int:
         )
 
     logger.info(
-        "Resumen de la pasada: %d enviado(s), %d carrito(s) eliminado(s).",
-        processed,
+        "Resumen de la pasada: %d enviado(s), %d fallido(s), %d omitido(s), "
+        "%d carrito(s) eliminado(s).",
+        sent,
+        failed,
+        omitted,
         deleted,
     )
-    return processed
+    return sent

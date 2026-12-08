@@ -13,7 +13,7 @@ from app.config import Settings
 from app.log_setup import setup_logging
 
 MAX_RETRIES = 3
-RETRY_BACKOFF_SECONDS = (1, 2, 4)
+RETRY_BACKOFF_SECONDS = (5, 15, 45)
 REQUEST_TIMEOUT_SECONDS = 10
 
 ELIGIBLE_CARTS_PATH = "/api/quickpy/carritos-elegibles"

@@ -1,6 +1,8 @@
 from datetime import datetime, timezone
 from unittest.mock import Mock
 
+import pytest
+
 from app.backend_client import EmailNotConfiguredError, ReminderNotDueError
 from app.config import Settings
 from app.reminder_runner import run_once
@@ -15,6 +17,11 @@ THRESHOLDS = {
     "recordatorio3Horas": 120,
 }
 FECHA = "2026-01-15T12:00:00Z"
+
+
+@pytest.fixture(autouse=True)
+def _no_cart_pause(monkeypatch):
+    monkeypatch.setattr("app.reminder_runner.time.sleep", lambda _seconds: None)
 
 
 def make_client(carts, response=None, deleted=0):
@@ -209,3 +216,67 @@ def test_run_once_reads_carts_from_data_wrapper():
 
     assert processed == 1
     client.request_reminder.assert_called_once_with(21, 1, FECHA, THRESHOLDS)
+
+
+def test_run_once_pauses_between_carts(monkeypatch):
+    delays = []
+    monkeypatch.setattr("app.reminder_runner.time.sleep", delays.append)
+    carts = [
+        {
+            "id_carrito": 22,
+            "numero_recordatorio": 1,
+            "fecha_modificacion_carrito": FECHA,
+        },
+        {
+            "id_carrito": 23,
+            "numero_recordatorio": 1,
+            "fecha_modificacion_carrito": FECHA,
+        },
+    ]
+    client = make_client(carts)
+
+    processed = run_once(settings=SETTINGS, client=client, now=NOW)
+
+    assert processed == 2
+    assert delays == [0.5]
+
+
+def test_run_once_logs_full_summary(monkeypatch):
+    logger = Mock()
+    monkeypatch.setattr("app.reminder_runner.setup_logging", lambda: logger)
+    carts = [
+        {
+            "id_carrito": 24,
+            "numero_recordatorio": 1,
+            "fecha_modificacion_carrito": FECHA,
+        },
+        {
+            "id_carrito": 25,
+            "numero_recordatorio": 1,
+            "fecha_modificacion_carrito": FECHA,
+        },
+        {
+            "id_carrito": 26,
+            "numero_recordatorio": 1,
+            "fecha_modificacion_carrito": FECHA,
+        },
+    ]
+    client = make_client(carts, deleted=4)
+    client.request_reminder.side_effect = [
+        {"data": {"estado": "enviado"}},
+        {"data": {"estado": "fallido"}},
+        {"data": {"estado": "omitido"}},
+    ]
+
+    processed = run_once(settings=SETTINGS, client=client, now=NOW)
+
+    assert processed == 1
+    summary = logger.info.call_args_list[-1]
+    assert summary.args == (
+        "Resumen de la pasada: %d enviado(s), %d fallido(s), %d omitido(s), "
+        "%d carrito(s) eliminado(s).",
+        1,
+        1,
+        1,
+        4,
+    )
