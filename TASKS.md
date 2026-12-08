@@ -102,6 +102,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Responsable:** Integrante 2 - Laura
 - **Estado:** Completada
 
+
 **Actividades:**
 
 - [X] Crear `carrito` (id, id_usuario único, fecha_ultima_modificacion en UTC).
@@ -148,6 +149,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Dependencias:** T03
 - **Responsable:** Integrante 2 - Laura
 - **Estado:** Completada
+
 
 **Actividades:**
 
@@ -667,6 +669,8 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 | T08 | Integrante 2 — [Laura] | Completada | `backend/src/services/quickpy.service.js`, `backend/src/services/quickpyEmail.service.js`, `backend/tests/quickpyRecordatorios.test.js`, `database/migrations/017_quickpy_recordatorio_usuario.sql` |
 | T09 | Integrante 2 — [Laura] | Completada | `backend/src/services/emailService.js`, `backend/src/services/quickpyEmail.service.js`, `backend/src/services/quickpyBajaToken.service.js`, `backend/tests/emailService.test.js`, `backend/tests/emailServiceSmtp.test.js`, `backend/tests/quickpyEmail.test.js`, `backend/tests/quickpyEmailModel.test.js`, `backend/tests/quickpyBajaToken.test.js` |
 | T10 | Integrante 2 — [Laura] | Completada | `backend/src/config/quickpy.js`, `backend/src/validators/quickpy.validator.js`, `backend/src/models/carrito.model.js`, `backend/src/services/quickpy.service.js`, `backend/src/controllers/quickpy.controller.js`, `backend/src/routes/quickpy.routes.js`, `backend/tests/quickpyLimpieza.test.js` |
+
+
 | T11 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
 | T12 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
 | T13 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
