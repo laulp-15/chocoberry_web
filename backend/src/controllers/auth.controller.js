@@ -50,3 +50,11 @@ export const cambiarContrasena = asyncHandler(async (req, res) => {
   const data = await authService.cambiarContrasena(req.usuario.id, req.validado.body);
   return sendSuccess(res, null, data.mensaje);
 });
+
+export const actualizarPreferenciaRecordatorios = asyncHandler(async (req, res) => {
+  const usuario = await authService.actualizarPreferenciaRecordatorios(
+    req.usuario.id,
+    req.validado.body.aceptaRecordatorios
+  );
+  return sendSuccess(res, usuario, 'Preferencia de recordatorios actualizada exitosamente.');
+});

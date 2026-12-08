@@ -1,6 +1,10 @@
 // tests/validators.test.js
 // Pruebas unitarias de los esquemas de validación (no requieren base de datos).
-import { loginSchema, registroSchema } from '../src/validators/auth.validator.js';
+import {
+  loginSchema,
+  preferenciaRecordatoriosSchema,
+  registroSchema,
+} from '../src/validators/auth.validator.js';
 
 const registroValido = {
   nombres: 'Laura',
@@ -43,6 +47,34 @@ describe('Validadores - registro', () => {
       direccion: '',
     });
     expect(r.success).toBe(true);
+  });
+
+  it('asigna false por defecto a aceptaRecordatorios', () => {
+    const r = registroSchema.safeParse(registroValido);
+    expect(r.success).toBe(true);
+    expect(r.data.aceptaRecordatorios).toBe(false);
+  });
+
+  it('acepta aceptaRecordatorios verdadero y falso', () => {
+    expect(registroSchema.safeParse({ ...registroValido, aceptaRecordatorios: true }).data.aceptaRecordatorios).toBe(true);
+    expect(registroSchema.safeParse({ ...registroValido, aceptaRecordatorios: false }).data.aceptaRecordatorios).toBe(false);
+  });
+
+  it('rechaza un aceptaRecordatorios que no sea booleano', () => {
+    const r = registroSchema.safeParse({ ...registroValido, aceptaRecordatorios: 'si' });
+    expect(r.success).toBe(false);
+  });
+});
+
+describe('Validadores - preferencia de recordatorios', () => {
+  it('acepta true y false', () => {
+    expect(preferenciaRecordatoriosSchema.safeParse({ aceptaRecordatorios: true }).success).toBe(true);
+    expect(preferenciaRecordatoriosSchema.safeParse({ aceptaRecordatorios: false }).success).toBe(true);
+  });
+
+  it('rechaza valores ausentes o no booleanos', () => {
+    expect(preferenciaRecordatoriosSchema.safeParse({}).success).toBe(false);
+    expect(preferenciaRecordatoriosSchema.safeParse({ aceptaRecordatorios: 'si' }).success).toBe(false);
   });
 });
 
