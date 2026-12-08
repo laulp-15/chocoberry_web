@@ -81,7 +81,7 @@ def test_retries_on_500_then_succeeds():
     assert client.get_eligible_carts() == []
 
     assert session.request.call_count == 2
-    sleep.assert_called_once_with(1)
+    sleep.assert_called_once_with(5)
 
 
 def test_retries_on_429_then_succeeds():
@@ -93,7 +93,7 @@ def test_retries_on_429_then_succeeds():
     assert client.get_eligible_carts() == []
 
     assert session.request.call_count == 2
-    sleep.assert_called_once_with(1)
+    sleep.assert_called_once_with(5)
 
 
 def test_gives_up_after_three_retries_with_backoff():
@@ -107,7 +107,7 @@ def test_gives_up_after_three_retries_with_backoff():
 
     assert excinfo.value.status_code == 500
     assert session.request.call_count == 4
-    assert [call.args[0] for call in sleep.call_args_list] == [1, 2, 4]
+    assert [call.args[0] for call in sleep.call_args_list] == [5, 15, 45]
 
 
 @pytest.mark.parametrize("error", [requests.ConnectionError, requests.Timeout])
@@ -120,7 +120,7 @@ def test_retries_on_connection_errors(error):
     assert client.get_eligible_carts() == []
 
     assert session.request.call_count == 2
-    sleep.assert_called_once_with(1)
+    sleep.assert_called_once_with(5)
 
 
 def test_does_not_retry_on_401():
