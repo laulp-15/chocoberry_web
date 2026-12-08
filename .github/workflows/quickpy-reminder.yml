@@ -1,0 +1,47 @@
+name: QuickPy Cart Reminder
+
+on:
+  schedule:
+    # Bogotá = UTC-5 (sin DST). 08:00-20:00 BOT => 13:00-01:00 UTC.
+    - cron: "0 0,1,13-23 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quickpy-reminder
+  cancel-in-progress: false
+
+jobs:
+  reminder:
+    runs-on: ubuntu-latest
+    env:
+      QUICKPY_BACKEND_URL: ${{ secrets.QUICKPY_BACKEND_URL }}
+      QUICKPY_SERVICE_KEY: ${{ secrets.QUICKPY_SERVICE_KEY }}
+      REMINDER_1_HOURS: ${{ vars.REMINDER_1_HOURS }}
+      REMINDER_2_HOURS: ${{ vars.REMINDER_2_HOURS }}
+      REMINDER_3_HOURS: ${{ vars.REMINDER_3_HOURS }}
+      SEND_START_HOUR: ${{ vars.SEND_START_HOUR }}
+      SEND_END_HOUR: ${{ vars.SEND_END_HOUR }}
+      DAILY_EMAIL_LIMIT: ${{ vars.DAILY_EMAIL_LIMIT }}
+      CART_RETENTION_DAYS: ${{ vars.CART_RETENTION_DAYS }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: quickpy_cart/requirements.txt
+
+      - name: Instalar dependencias
+        run: pip install -r quickpy_cart/requirements.txt
+
+      - name: Ejecutar pruebas
+        working-directory: quickpy_cart
+        run: pytest
+
+      - name: Ejecutar recordatorio (una pasada)
+        working-directory: quickpy_cart
+        run: python -m app.main --once
