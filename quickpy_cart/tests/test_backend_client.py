@@ -3,12 +3,22 @@ from unittest.mock import Mock
 import pytest
 import requests
 
-from app.backend_client import BackendClient, BackendClientError
+from app.backend_client import (
+    BackendClient,
+    BackendClientError,
+    EmailNotConfiguredError,
+    ReminderNotDueError,
+)
 from app.config import Settings
 
 SETTINGS = Settings(
     backend_url="http://localhost:4000/api", service_key="test-service-key"
 )
+THRESHOLDS = {
+    "recordatorio1Horas": 2,
+    "recordatorio2Horas": 72,
+    "recordatorio3Horas": 120,
+}
 
 
 def make_response(status_code, payload=None, bad_json=False):
@@ -119,21 +129,82 @@ def test_does_not_retry_on_401():
     sleep.assert_not_called()
 
 
-def test_mark_reminder_sent_posts_numero_recordatorio():
+def test_mark_reminder_sent_posts_full_body():
     session = Mock()
     sleep = Mock()
     session.request.return_value = make_response(200, {"estado": "enviado"})
     client = make_client(session, sleep)
 
-    assert client.mark_reminder_sent(42, 2) == {"estado": "enviado"}
+    result = client.mark_reminder_sent(
+        42, 2, "2026-01-15T12:00:00Z", THRESHOLDS
+    )
+
+    assert result == {"estado": "enviado"}
 
     args, kwargs = session.request.call_args
     assert args == (
         "POST",
         "http://localhost:4000/api/quickpy/carts/42/reminder-sent",
     )
-    assert kwargs["json"] == {"numero_recordatorio": 2}
+    assert kwargs["json"] == {
+        "numero_recordatorio": 2,
+        "fecha_modificacion_carrito": "2026-01-15T12:00:00Z",
+        "recordatorio1Horas": 2,
+        "recordatorio2Horas": 72,
+        "recordatorio3Horas": 120,
+    }
     assert kwargs["headers"]["Authorization"] == "Bearer test-service-key"
+
+
+def test_mark_reminder_sent_accepts_settings_thresholds():
+    session = Mock()
+    session.request.return_value = make_response(200, {"estado": "enviado"})
+    client = make_client(session, Mock())
+
+    client.mark_reminder_sent(42, 1, "2026-01-15T12:00:00Z", SETTINGS)
+
+    _, kwargs = session.request.call_args
+    assert kwargs["json"] == {
+        "numero_recordatorio": 1,
+        "fecha_modificacion_carrito": "2026-01-15T12:00:00Z",
+        "recordatorio1Horas": 2,
+        "recordatorio2Horas": 72,
+        "recordatorio3Horas": 120,
+    }
+
+
+def test_mark_reminder_sent_409_umbral_no_alcanzado_does_not_retry():
+    session = Mock()
+    sleep = Mock()
+    session.request.return_value = make_response(
+        409, {"success": False, "code": "UMBRAL_NO_ALCANZADO"}
+    )
+    client = make_client(session, sleep)
+
+    with pytest.raises(ReminderNotDueError) as excinfo:
+        client.mark_reminder_sent(42, 2, "2026-01-15T12:00:00Z", THRESHOLDS)
+
+    assert excinfo.value.status_code == 409
+    assert excinfo.value.code == "UMBRAL_NO_ALCANZADO"
+    assert session.request.call_count == 1
+    sleep.assert_not_called()
+
+
+def test_mark_reminder_sent_503_email_not_configured_does_not_retry():
+    session = Mock()
+    sleep = Mock()
+    session.request.return_value = make_response(
+        503, {"success": False, "code": "QUICKPY_EMAIL_NOT_CONFIGURED"}
+    )
+    client = make_client(session, sleep)
+
+    with pytest.raises(EmailNotConfiguredError) as excinfo:
+        client.mark_reminder_sent(42, 2, "2026-01-15T12:00:00Z", THRESHOLDS)
+
+    assert excinfo.value.status_code == 503
+    assert excinfo.value.code == "QUICKPY_EMAIL_NOT_CONFIGURED"
+    assert session.request.call_count == 1
+    sleep.assert_not_called()
 
 
 def test_get_reminder_status_calls_correct_url():

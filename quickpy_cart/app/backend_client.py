@@ -24,9 +24,52 @@ REMINDER_STATUS_PATH = "/api/quickpy/carts/{cart_id}/reminder-status"
 class BackendClientError(Exception):
     """Raised when the backend rejects a request or keeps failing."""
 
-    def __init__(self, message: str, status_code: int | None = None) -> None:
+    def __init__(
+        self,
+        message: str,
+        status_code: int | None = None,
+        code: str | None = None,
+    ) -> None:
         super().__init__(message)
         self.status_code = status_code
+        self.code = code
+
+
+class ReminderNotDueError(BackendClientError):
+    """The backend says the reminder threshold is no longer applicable."""
+
+
+class EmailNotConfiguredError(BackendClientError):
+    """The backend has no email adapter configured."""
+
+
+def _error_code(response) -> str | None:
+    try:
+        body = response.json()
+    except ValueError:
+        return None
+    if isinstance(body, dict):
+        code = body.get("code")
+        if isinstance(code, str):
+            return code
+    return None
+
+
+def _threshold_payload(thresholds) -> dict[str, int]:
+    if isinstance(thresholds, dict):
+        def pick(camel: str, snake: str):
+            if camel in thresholds:
+                return thresholds[camel]
+            return thresholds[snake]
+    else:
+        def pick(camel: str, snake: str):
+            return getattr(thresholds, snake)
+
+    return {
+        "recordatorio1Horas": pick("recordatorio1Horas", "reminder_1_hours"),
+        "recordatorio2Horas": pick("recordatorio2Horas", "reminder_2_hours"),
+        "recordatorio3Horas": pick("recordatorio3Horas", "reminder_3_hours"),
+    }
 
 
 class BackendClient:
@@ -87,6 +130,21 @@ class BackendClient:
 
             status = response.status_code
 
+            if status in (409, 503):
+                code = _error_code(response)
+                if code == "UMBRAL_NO_ALCANZADO":
+                    raise ReminderNotDueError(
+                        f"{method} {path} responde {status} {code}",
+                        status_code=status,
+                        code=code,
+                    )
+                if code == "QUICKPY_EMAIL_NOT_CONFIGURED":
+                    raise EmailNotConfiguredError(
+                        f"{method} {path} responde {status} {code}",
+                        status_code=status,
+                        code=code,
+                    )
+
             if status in (401, 403):
                 raise BackendClientError(
                     f"{method} {path} no autorizado ({status})", status_code=status
@@ -118,11 +176,20 @@ class BackendClient:
     def get_abandoned_carts(self) -> Any:
         return self._request("GET", ABANDONED_CARTS_PATH)
 
-    def mark_reminder_sent(self, cart_id: int | str, reminder_number: int) -> Any:
+    def mark_reminder_sent(
+        self,
+        cart_id: int | str,
+        reminder_number: int,
+        fecha_modificacion_carrito,
+        thresholds,
+    ) -> Any:
         path = REMINDER_SENT_PATH.format(cart_id=cart_id)
-        return self._request(
-            "POST", path, json={"numero_recordatorio": reminder_number}
-        )
+        payload = {
+            "numero_recordatorio": reminder_number,
+            "fecha_modificacion_carrito": fecha_modificacion_carrito,
+            **_threshold_payload(thresholds),
+        }
+        return self._request("POST", path, json=payload)
 
     def get_reminder_status(self, cart_id: int | str) -> Any:
         return self._request("GET", REMINDER_STATUS_PATH.format(cart_id=cart_id))
