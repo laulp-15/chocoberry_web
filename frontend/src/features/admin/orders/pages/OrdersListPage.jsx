@@ -16,6 +16,7 @@ import ReprogramOrderModal from "../components/ReprogramOrderModal";
 import OrderNotification from "../components/OrderNotification";
 import { usePermissions } from "../../../../shared/hooks/usePermissions";
 import useDebouncedValue from "../../../../shared/hooks/useDebouncedValue";
+import { useAuth } from "../../../login/hooks/useAuth";
 import useOrders from "../hooks/useOrders";
 import useOrderFormOptions from "../hooks/useOrderFormOptions";
 import { getStatusMeta, isFinalStatus } from "../data/orderStatus";
@@ -62,6 +63,7 @@ const EMPTY_STATUS_MESSAGES = {
 
 export default function OrdersListPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { can } = usePermissions();
   const canCreate = can("Pedidos", "Crear");
   const canEditOrder = can("Pedidos", "Editar");
@@ -376,6 +378,18 @@ export default function OrdersListPage() {
     }
   };
 
+  // Pedido del propio usuario admin: ocultar "Subir comprobante" en el modal admin
+  // y mostrar pago completo cuando no hay comprobantes (regla de display, sin tocar backend).
+  const esPedidoPropioAdmin =
+    paymentsOrder &&
+    user?.id != null &&
+    String(paymentsOrder.clienteId) === String(user.id);
+  const ocultarSubirComprobanteAdmin = Boolean(esPedidoPropioAdmin);
+  const tratarComoPagadoAdmin =
+    Boolean(esPedidoPropioAdmin) &&
+    (paymentsOrder?.comprobantes?.length ?? 0) === 0 &&
+    Number(paymentsOrder?.totalPagado ?? 0) === 0;
+
   const columns = [
     {
       key: "cliente",
@@ -608,6 +622,8 @@ export default function OrdersListPage() {
           order={paymentsOrder}
           canManagePayments={canChangeStatus}
           canUploadPayments={canCreate}
+          hideUploadButton={ocultarSubirComprobanteAdmin}
+          treatAsPaid={tratarComoPagadoAdmin}
           paymentSavingId={paymentSavingId}
           uploadingPayment={
             String(paymentUploadingId) === String(paymentsOrder.id)

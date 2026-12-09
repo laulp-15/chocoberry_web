@@ -18,8 +18,10 @@ export default function ProfileRoutes() {
           {/* Información personal (ver y editar) */}
           <Route path="informacion-personal" element={<PersonalInfo />} />
           
-          {/* Mis Pedidos - ahora incluye mensaje de bienvenida */}
-          <Route path="orders" element={<UserOrders />} />
+          {/* Mis Pedidos (activos: pendiente/en proceso) */}
+          <Route path="orders" element={<UserOrders mode="active" />} />
+          {/* Historial (finalizados) */}
+          <Route path="orders/historial" element={<UserOrders mode="history" />} />
         </Route>
       </Route>
     </Routes>
