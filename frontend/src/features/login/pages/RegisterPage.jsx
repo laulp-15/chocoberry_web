@@ -28,6 +28,7 @@ import {
 import { DOC_TYPE_OPTIONS } from "../../../shared/utils/documentTypes";
 import { POLICY_DOCS } from "../../../shared/utils/policyDocs";
 
+const REGISTER_DOC_TYPE_OPTIONS = DOC_TYPE_OPTIONS.filter((o) => o.value !== "TI");
 const TERMS_DOCUMENT = POLICY_DOCS.find((doc) => doc.id === "politica");
 const PRIVACY_DOCUMENT = POLICY_DOCS.find((doc) => doc.id === "aviso");
 
@@ -378,7 +379,7 @@ export default function RegisterPage() {
               name="docType"
               icon="id-card"
               placeholder="Selecciona el tipo"
-              options={DOC_TYPE_OPTIONS}
+              options={REGISTER_DOC_TYPE_OPTIONS}
               value={form.docType}
               onChange={(value) => updateField("docType", value)}
               onBlur={() => handleBlur("docType")}

@@ -23,6 +23,8 @@ export default function OrderPaymentsModal({
   order,
   canManagePayments = false,
   canUploadPayments = false,
+  hideUploadButton = false,
+  treatAsPaid = false,
   paymentSavingId = null,
   uploadingPayment = false,
   onApprovePayment,
@@ -43,6 +45,8 @@ export default function OrderPaymentsModal({
         interactive
         canManagePayments={canManagePayments}
         canUploadPayments={canUploadPayments}
+        hideUploadButton={hideUploadButton}
+        treatAsPaid={treatAsPaid}
         paymentSavingId={paymentSavingId}
         uploadingPayment={uploadingPayment}
         onApprovePayment={onApprovePayment}

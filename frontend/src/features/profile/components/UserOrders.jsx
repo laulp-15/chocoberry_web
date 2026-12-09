@@ -15,7 +15,7 @@ import * as orderService from '../../orders/services/orderService';
 const STATUS_STYLES = {
   Pendiente: { bg: '#F59E0B1F', text: '#B45309' },
   'En preparación': { bg: '#3B82F61F', text: '#2563EB' },
-  Despachado: { bg: '#24943C1F', text: '#24943C' },
+  Despachado: { bg: '#A855F71F', text: '#A855F7' },
   Entregado: { bg: '#2E8B571F', text: '#2E8B57' },
   Rechazado: { bg: '#DC26261F', text: '#B91C1C' },
   Cancelado: { bg: '#6B72801F', text: '#4B5563' },
