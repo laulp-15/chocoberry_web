@@ -66,6 +66,7 @@ export async function registrarCliente(datos) {
     direccion: datos.direccion || null,
     estado: true,
     id_rol: rolCliente.id,
+    acepta_recordatorios: datos.aceptaRecordatorios ?? false,
   });
 
   registrarAcceso({ correo: datos.correo, resultado: 'registro' });
@@ -196,4 +197,16 @@ export async function obtenerPerfil(id) {
   const usuario = await usuarioModel.buscarPorId(id);
   if (!usuario) throw new NotFoundError('Usuario no encontrado.');
   return serializarSesion(usuario);
+}
+
+export async function actualizarPreferenciaRecordatorios(id, acepta) {
+  const usuario = await usuarioModel.buscarPorId(id);
+  if (!usuario) throw new NotFoundError('Usuario no encontrado.');
+
+  if (Boolean(usuario.acepta_recordatorios) === Boolean(acepta)) {
+    return serializarSesion(usuario);
+  }
+
+  const actualizado = await usuarioModel.actualizarPreferenciaRecordatorios(id, acepta);
+  return serializarSesion(actualizado);
 }
