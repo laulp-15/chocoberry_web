@@ -2,7 +2,6 @@
 import { useState } from "react";
 import OrderStatusBadge from "./OrderStatusBadge";
 import PaymentInfo from "./PaymentInfo";
-import ReprogramDeliveryControl from "./ReprogramDeliveryControl";
 import ImageLightbox from "../../../../shared/components/ImageLightbox";
 import { formatPrice } from "../../../../shared/utils/formatPrice";
 import {
@@ -18,14 +17,8 @@ import "./OrderDetailContent.css";
  *
  * @param {object} props
  * @param {object} props.order
- * @param {(fechaEntrega: string) => Promise<void>} [props.onReprogram]
- * @param {boolean} [props.reprogramming]
  */
-export default function OrderDetailContent({
-  order,
-  onReprogram,
-  reprogramming = false,
-}) {
+export default function OrderDetailContent({ order }) {
   const [evidenceLightboxOpen, setEvidenceLightboxOpen] = useState(false);
 
   if (!order) return null;
@@ -60,12 +53,6 @@ export default function OrderDetailContent({
         <div className="order-detail-hero-side">
           <div className="order-detail-status-block">
             <OrderStatusBadge status={order.estado} />
-            <ReprogramDeliveryControl
-              key={order.id}
-              order={order}
-              onReprogram={onReprogram}
-              submitting={reprogramming}
-            />
           </div>
           <div className="order-detail-dates">
             <span className="order-detail-date">

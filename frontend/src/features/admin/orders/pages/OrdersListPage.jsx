@@ -12,6 +12,7 @@ import DevolverPaymentModal from "../components/DevolverPaymentModal";
 import UploadPaymentModal from "../components/UploadPaymentModal";
 import RejectReasonModal from "../components/RejectReasonModal";
 import CancelReasonModal from "../components/CancelReasonModal";
+import ReprogramOrderModal from "../components/ReprogramOrderModal";
 import OrderNotification from "../components/OrderNotification";
 import { usePermissions } from "../../../../shared/hooks/usePermissions";
 import useDebouncedValue from "../../../../shared/hooks/useDebouncedValue";
@@ -19,6 +20,10 @@ import useOrders from "../hooks/useOrders";
 import useOrderFormOptions from "../hooks/useOrderFormOptions";
 import { getStatusMeta, isFinalStatus } from "../data/orderStatus";
 import { formatDisplayDate } from "../utils/orderDisplay";
+import {
+  canReprogramOrder,
+  getReprogramDateOptions,
+} from "../utils/orderReprogram";
 import { formatPrice } from "../../../../shared/utils/formatPrice";
 import "../../../../shared/css/adminCrud.css";
 import "./OrdersListPage.css";
@@ -117,6 +122,9 @@ export default function OrdersListPage() {
   const [cancelingOrder, setCancelingOrder] = useState(null);
   const [cancelError, setCancelError] = useState("");
 
+  // Pedido cancelado que se va a reprogramar desde el listado.
+  const [reprogrammingOrder, setReprogrammingOrder] = useState(null);
+
   const [paymentsOrder, setPaymentsOrder] = useState(null);
   const [approvingPayment, setApprovingPayment] = useState(null); // { order, comprobante }
   const [paymentError, setPaymentError] = useState("");
@@ -168,6 +176,10 @@ export default function OrdersListPage() {
   const isLocked = (order) => isFinalStatus(order.estado);
   const isEditable = (order) => canEditOrder && order.estado === "pendiente";
   const isRejectable = (order) => canChangeStatus && order.estado === "pendiente";
+  const isReprogrammable = (order) =>
+    canChangeStatus &&
+    canReprogramOrder(order) &&
+    getReprogramDateOptions(order.fechaEntrega).length > 0;
 
   const handleCreate = () => {
     if (!canCreate) return;
@@ -234,10 +246,12 @@ export default function OrdersListPage() {
 
   // Reprogramar no es una transición normal: solo aplica a un pedido cancelado
   // dentro de las 48 horas y lo devuelve directamente a "Despachado".
-  const handleReprogram = async (order, fechaEntrega) => {
+  const handleSubmitReprogram = async (fechaEntrega) => {
+    if (!reprogrammingOrder) return;
+
     try {
-      const actualizado = await reprogramOrder(order.id, fechaEntrega);
-      setDetailOrder(actualizado);
+      await reprogramOrder(reprogrammingOrder.id, fechaEntrega);
+      setReprogrammingOrder(null);
       setNotification({
         message: `Entrega reprogramada para el ${formatDisplayDate(
           fechaEntrega
@@ -411,6 +425,9 @@ export default function OrdersListPage() {
                   : "Este pedido está en un estado final"
             }
             canReject={isRejectable(row)}
+            reprogrammable={isReprogrammable(row)}
+            onReprogram={() => setReprogrammingOrder(row)}
+            reprogramming={String(reprogrammingId) === String(row.id)}
           />
         );
       },
@@ -578,10 +595,6 @@ export default function OrdersListPage() {
           open
           onClose={() => setDetailOrder(null)}
           order={detailOrder}
-          onReprogram={(fechaEntrega) =>
-            handleReprogram(detailOrder, fechaEntrega)
-          }
-          reprogramming={String(reprogrammingId) === String(detailOrder.id)}
         />
       )}
 
@@ -620,6 +633,19 @@ export default function OrdersListPage() {
           onSubmit={handleSubmitCancel}
           submitting={String(statusSavingId) === String(cancelingOrder.id)}
           formError={cancelError}
+        />
+      )}
+
+      {reprogrammingOrder && (
+        <ReprogramOrderModal
+          key={reprogrammingOrder.id}
+          open
+          onClose={() => setReprogrammingOrder(null)}
+          order={reprogrammingOrder}
+          onSubmit={handleSubmitReprogram}
+          submitting={
+            String(reprogrammingId) === String(reprogrammingOrder.id)
+          }
         />
       )}
 

@@ -47,6 +47,9 @@ export default function OrderStatusSelector({
   disabled,
   lockedReason,
   canReject = true,
+  reprogrammable = false,
+  onReprogram,
+  reprogramming = false,
 }) {
   const [open, setOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState(null);
@@ -61,6 +64,11 @@ export default function OrderStatusSelector({
     : getNextStatuses(status).filter(
         (value) => value !== "rechazado" || canReject
       );
+
+  // Reprogramar no es una transición de estado: se ofrece como acción extra
+  // cuando el pedido cancelado todavía está dentro de la ventana de 48 horas.
+  const canReprogram = Boolean(reprogrammable && onReprogram);
+  const interactive = !disabled || canReprogram;
 
   useEffect(() => {
     function handleClickOutside(e) {
@@ -96,7 +104,7 @@ export default function OrderStatusSelector({
     };
   }, [open]);
 
-  if (options.length === 0) {
+  if (options.length === 0 && !canReprogram) {
     return (
       <span
         className="order-status-badge"
@@ -117,24 +125,30 @@ export default function OrderStatusSelector({
       <span
         className="order-status-badge"
         role="button"
-        tabIndex={disabled ? -1 : 0}
+        tabIndex={interactive ? 0 : -1}
         aria-haspopup="true"
         aria-expanded={open}
-        onClick={() => !disabled && setOpen((o) => !o)}
+        onClick={() => interactive && setOpen((o) => !o)}
         onKeyDown={(e) => {
-          if (disabled || (e.key !== "Enter" && e.key !== " ")) return;
+          if (!interactive || (e.key !== "Enter" && e.key !== " ")) return;
           e.preventDefault();
           setOpen((o) => !o);
         }}
         style={{
           color: meta.color,
           backgroundColor: `${meta.color}1F`,
-          cursor: disabled ? "default" : "pointer",
+          cursor: interactive ? "pointer" : "default",
         }}
-        title={disabled ? lockedReason : "Seleccionar estado"}
+        title={
+          canReprogram && options.length === 0
+            ? "Reprogramar entrega"
+            : disabled
+              ? lockedReason
+              : "Seleccionar estado"
+        }
       >
         {meta.label}
-        {!disabled && (
+        {interactive && (
           <i
             className="fa-solid fa-chevron-down"
             style={{ marginLeft: "4px", fontSize: "10px" }}
@@ -175,6 +189,21 @@ export default function OrderStatusSelector({
                 </button>
               );
             })}
+
+            {canReprogram && (
+              <button
+                type="button"
+                className="order-status-option order-status-option--reprogram"
+                onClick={() => {
+                  setOpen(false);
+                  onReprogram();
+                }}
+                disabled={reprogramming}
+              >
+                <i className="fa-solid fa-calendar-plus" />
+                {reprogramming ? "Reprogramando..." : "Reprogramar entrega"}
+              </button>
+            )}
           </div>,
           document.body
         )}
