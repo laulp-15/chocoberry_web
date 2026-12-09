@@ -17,6 +17,7 @@ import {
 import { redondear2 } from '../utils/number.js';
 import * as emailService from './emailService.js';
 import * as pedidoService from './pedido.service.js';
+import { registrarVentaSiCompleto } from './venta.service.js';
 
 const MAX_COMPROBANTES_PENDIENTES = 3;
 const ESTADO_PENDIENTE = 'Pendiente';
@@ -98,13 +99,20 @@ export async function agregar(idPedido, archivo, usuario) {
         );
       }
 
-      await comprobantePagoModel.crear(conexion, {
+      const idComprobante = await comprobantePagoModel.crear(conexion, {
         url: subida.url,
         publicId: subida.public_id,
         idPedido,
         idEstado: estadoComprobante.id,
         monto: esCliente ? null : saldo,
+        aprobado: !esCliente,
       });
+
+      // El alta del personal queda Aprobada de inmediato y puede completar el
+      // pago del pedido, así que también registra la venta.
+      if (!esCliente) {
+        await registrarVentaSiCompleto(conexion, idPedido, idComprobante);
+      }
 
       return idPedido;
     });
@@ -188,6 +196,13 @@ export async function aprobar(id, monto) {
       throw new ConflictError('Solo se pueden aprobar comprobantes Pendientes.');
     }
 
+    // Serializa las aprobaciones del mismo pedido para no registrar dos ventas
+    // por una misma finalización de pago.
+    await comprobantePagoModel.buscarPedidoParaComprobante(
+      comprobante.id_pedido,
+      conexion
+    );
+
     const resumenAntes = await comprobantePagoModel.resumenPago(
       comprobante.id_pedido,
       conexion
@@ -230,11 +245,18 @@ export async function aprobar(id, monto) {
       conexion
     );
 
+    const ventaId = await registrarVentaSiCompleto(
+      conexion,
+      comprobante.id_pedido,
+      id
+    );
+
     return {
       idPedido: comprobante.id_pedido,
       advertencia: null,
       monto: montoVerificado,
       saldo: calcularSaldo(resumenDespues),
+      ventaId,
     };
   });
 

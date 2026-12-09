@@ -2,7 +2,7 @@
 import { useState } from "react";
 import ImageLightbox from "../../../../shared/components/ImageLightbox";
 import { formatPrice } from "../../../../shared/utils/formatPrice";
-import { formatDisplayDate, getProofUrl } from "../utils/orderDisplay";
+import { formatDisplayDateTime, getProofUrl } from "../utils/orderDisplay";
 import {
   getPaymentStatus,
   getReceiptAmountLabel,
@@ -87,9 +87,15 @@ export default function PaymentInfo({
                       {status.label}
                     </span>
                     <span className="order-detail-receipt-date">
-                      {formatDisplayDate(comprobante.fecha)}
+                      {formatDisplayDateTime(comprobante.fecha)}
                     </span>
                   </div>
+
+                  {comprobante.fechaAprobacion && (
+                    <div className="order-detail-receipt-date">
+                      Aprobado: {formatDisplayDateTime(comprobante.fechaAprobacion)}
+                    </div>
+                  )}
 
                   <div className="order-detail-receipt-line">
                     <span>{getReceiptAmountLabel(comprobante.estado)}</span>

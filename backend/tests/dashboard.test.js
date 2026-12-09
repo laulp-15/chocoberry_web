@@ -85,8 +85,8 @@ describe('Módulo de dashboard', () => {
     return res.body.data.token;
   }
 
-  async function crearPedido({ cantidad = 1 } = {}) {
-    const res = await auth(request(app).post('/api/pedidos'))
+  async function crearPedido({ cantidad = 1, conComprobante = true } = {}) {
+    let peticion = auth(request(app).post('/api/pedidos'))
       .field('fechaEntrega', FECHA_ENTREGA)
       .field('direccion', 'Calle 10 # 20-30')
       .field('idMunicipio', String(municipio.id))
@@ -104,11 +104,16 @@ describe('Módulo de dashboard', () => {
             mensajeTarjeta: 'Dashboard de prueba',
           },
         ])
-      )
-      .attach('comprobante', COMPROBANTE, {
+      );
+
+    if (conComprobante) {
+      peticion = peticion.attach('comprobante', COMPROBANTE, {
         filename: 'comprobante-dashboard.png',
         contentType: 'image/png',
       });
+    }
+
+    const res = await peticion;
 
     expect(res.status).toBe(201);
     pedidosCreados.push(res.body.data.id);
@@ -158,6 +163,9 @@ describe('Módulo de dashboard', () => {
 
   async function fijarFecha(id, fecha) {
     await query('UPDATE pedido SET fecha = ? WHERE id = ?', [fecha, id]);
+    // Los ingresos del Dashboard salen de `venta`, así que su fecha también se
+    // ajusta para ubicar la venta en el período de prueba.
+    await query('UPDATE venta SET fecha = ? WHERE id_pedido = ?', [fecha, id]);
   }
 
   async function crearResena({ token, calificacion, comentario }) {
@@ -217,8 +225,8 @@ describe('Módulo de dashboard', () => {
 
     await fijarTope(FECHA_ENTREGA);
 
-    // Pendiente: no es venta.
-    const pendiente = await crearPedido({ cantidad: 1 });
+    // Pendiente sin pago: no es venta.
+    const pendiente = await crearPedido({ cantidad: 1, conComprobante: false });
     totales.pendiente = pendiente.total;
     await fijarFecha(pendiente.id, '1999-03-01 10:00:00');
 
@@ -239,8 +247,8 @@ describe('Módulo de dashboard', () => {
     await cambiarEstado(entregado.id, 'entregado');
     await fijarFecha(entregado.id, '1999-03-03 10:00:00');
 
-    // Rechazado: no es venta.
-    const rechazado = await crearPedido({ cantidad: 1 });
+    // Rechazado sin pago: no es venta.
+    const rechazado = await crearPedido({ cantidad: 1, conComprobante: false });
     totales.rechazado = rechazado.total;
     await rechazarPedido(rechazado.id);
     await fijarFecha(rechazado.id, '1999-03-04 10:00:00');

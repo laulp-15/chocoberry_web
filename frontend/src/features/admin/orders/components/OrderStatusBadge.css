@@ -59,3 +59,13 @@ min-width: 135px;
 .order-status-option:disabled {
   cursor: default;
 }
+
+.order-status-option--reprogram {
+  gap: 8px;
+  color: var(--primario);
+  font-weight: 600;
+}
+
+.order-status-option--reprogram:disabled {
+  opacity: 0.55;
+}

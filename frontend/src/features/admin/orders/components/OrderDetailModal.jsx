@@ -7,16 +7,8 @@ import OrderDetailContent from "./OrderDetailContent";
  * @param {boolean} props.open
  * @param {() => void} props.onClose
  * @param {object} props.order
- * @param {(fechaEntrega: string) => Promise<void>} [props.onReprogram]
- * @param {boolean} [props.reprogramming]
  */
-export default function OrderDetailModal({
-  open,
-  onClose,
-  order,
-  onReprogram,
-  reprogramming = false,
-}) {
+export default function OrderDetailModal({ open, onClose, order }) {
   if (!order) return null;
 
   return (
@@ -26,11 +18,7 @@ export default function OrderDetailModal({
       title={`Pedido #${order.id}`}
       maxWidth="lg"
     >
-      <OrderDetailContent
-        order={order}
-        onReprogram={onReprogram}
-        reprogramming={reprogramming}
-      />
+      <OrderDetailContent order={order} />
     </Modal>
   );
 }

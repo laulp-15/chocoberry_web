@@ -1,7 +1,7 @@
 // src/features/admin/sales/components/SaleReceipt.jsx
 import { useState } from "react";
 import { formatPrice } from "../../../../shared/utils/formatPrice";
-import { formatDisplayDate, getProofUrl, isPdfProof } from "../../orders/utils/orderDisplay";
+import { formatDisplayDateTime, getProofUrl, isPdfProof } from "../../orders/utils/orderDisplay";
 import OrderStatusBadge from "../../orders/components/OrderStatusBadge";
 import ImageLightbox from "../../../../shared/components/ImageLightbox";
 import "./SaleReceipt.css";
@@ -38,6 +38,7 @@ export default function SaleReceipt({ sale }) {
     .filter(Boolean)
     .join(" · ");
   const comprobantes = sale.comprobantes ?? [];
+  const ventasPedido = sale.ventasPedido ?? [];
   const [activeProof, setActiveProof] = useState(null);
 
   return (
@@ -62,13 +63,17 @@ export default function SaleReceipt({ sale }) {
 
         <div className="sale-strip-cell">
           <div className="sale-info-label">Fecha de venta</div>
-          <div className="sale-info-value">{formatDisplayDate(sale.fecha)}</div>
+          <div className="sale-info-value">
+            {formatDisplayDateTime(sale.fechaVenta)}
+          </div>
         </div>
 
         <div className="sale-strip-total">
-          <div className="sale-total-label">Total de la venta</div>
-          <div className="sale-total-value">{formatPrice(sale.total)}</div>
-          <div className="sale-total-caption">Incluye envío</div>
+          <div className="sale-total-label">Monto de esta venta</div>
+          <div className="sale-total-value">{formatPrice(sale.montoVenta)}</div>
+          <div className="sale-total-caption">
+            Pedido #{sale.idPedido} · Total del pedido {formatPrice(sale.total)}
+          </div>
         </div>
       </div>
 
@@ -139,6 +144,23 @@ export default function SaleReceipt({ sale }) {
               <span>{formatPrice(sale.total)}</span>
             </div>
           </div>
+
+          {ventasPedido.length > 0 && (
+            <div className="sale-products-totals">
+              <div className="sale-totals-row">
+                <span>Ventas de este pedido</span>
+                <span>{ventasPedido.length}</span>
+              </div>
+              {ventasPedido.map((registro) => (
+                <div key={registro.id} className="sale-totals-row">
+                  <span>
+                    #{registro.id} · {formatDisplayDateTime(registro.fecha)}
+                  </span>
+                  <span>{formatPrice(registro.monto)}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Comprobantes */}
@@ -203,9 +225,14 @@ export default function SaleReceipt({ sale }) {
                             comprobante.estado}
                         </span>
                         <span className="sale-proof-date">
-                          {formatDisplayDate(comprobante.fecha)}
+                          {formatDisplayDateTime(comprobante.fecha)}
                         </span>
                       </div>
+                      {comprobante.fechaAprobacion && (
+                        <div className="sale-proof-date">
+                          Aprobado: {formatDisplayDateTime(comprobante.fechaAprobacion)}
+                        </div>
+                      )}
                       <div className="sale-proof-amount">
                         <span>
                           {comprobante.estado === "Aprobado"

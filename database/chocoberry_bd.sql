@@ -228,6 +228,7 @@ CREATE TABLE comprobantePago (
     public_id VARCHAR(255) NULL,
     monto DECIMAL(10,2),
     fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    fecha_aprobacion DATETIME NULL,
     motivo_devolucion VARCHAR(255),
     id_pedido INT NOT NULL,
     id_estado INT NOT NULL,
@@ -236,6 +237,28 @@ CREATE TABLE comprobantePago (
         ON DELETE CASCADE,
     CONSTRAINT fk_comprobantePago_estado
         FOREIGN KEY (id_estado) REFERENCES estadosComprobante(id)
+) ENGINE=InnoDB;
+
+-- VENTAS (evento: cierre de pago del pedido)
+-- Se crea una fila cada vez que, tras aprobar un comprobante, el pedido queda
+-- totalmente pagado. `monto` es lo aprobado aún no registrado como venta y
+-- `fecha` es la fecha/hora de la aprobación que completó el total.
+
+CREATE TABLE venta (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    id_pedido INT NOT NULL,
+    id_comprobante INT NULL,
+    monto DECIMAL(10,2) NOT NULL,
+    fecha DATETIME NOT NULL,
+    CONSTRAINT fk_venta_pedido
+        FOREIGN KEY (id_pedido) REFERENCES pedido(id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_venta_comprobante
+        FOREIGN KEY (id_comprobante) REFERENCES comprobantePago(id)
+        ON DELETE SET NULL,
+    CONSTRAINT uq_venta_comprobante UNIQUE (id_comprobante),
+    INDEX idx_venta_fecha (fecha),
+    INDEX idx_venta_pedido (id_pedido)
 ) ENGINE=InnoDB;
 
 -- RESEÑAS (por usuario)
