@@ -7,7 +7,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 import AuthLayout from "../components/AuthLayout";
 import AuthInput from "../components/AuthInput";
-import GoogleButton from "../components/GoogleButton";
+// import GoogleButton from "../components/GoogleButton"; // Oculto temporalmente (SSO no conectado). Descomentar para reactivar.
 import MoltenMetal from "../components/MoltenMetal";
 
 import { useAuth } from "../hooks/useAuth";
@@ -597,15 +597,15 @@ export default function RegisterPage() {
 
           </button>
 
-          {/* DIVIDER */}
+          {/* Botón de Google oculto temporalmente (SSO no conectado). Descomentar para reactivar.
           <div className="auth-divider">
             <span>o continúa con</span>
           </div>
 
-          {/* BOTÓN GOOGLE */}
           <div className="auth-register-google">
             <GoogleButton disabled={isDisabled} />
           </div>
+          */}
         </form>
       </AuthLayout>
   );
