@@ -15,7 +15,6 @@ import MoltenMetal from "../components/MoltenMetal";
 import {
   canEnterPanel,
   firstAllowedAdminPath,
-  isAllowedAdminPath,
 } from "../../../shared/permissions/panelPermissions";
 
 import { useAuth } from "../hooks/useAuth";
@@ -153,15 +152,14 @@ export default function LoginPage() {
         : null;
 
       let redirectTo;
+      const safeFrom = typeof from === "string" && from.startsWith("/") ? from : "";
 
-      if (panelPath) {
-        // El destino administrativo manda sobre un "from" viejo (por ejemplo,
-        // /users/orders cuando el usuario era cliente).
-        redirectTo = isAllowedAdminPath(from, sessionUser?.permissions)
-          ? from
-          : panelPath;
+      if (safeFrom) {
+        redirectTo = safeFrom;
+      } else if (panelPath) {
+        redirectTo = panelPath;
       } else {
-        redirectTo = from || defaultRouteForRole(userRole);
+        redirectTo = defaultRouteForRole(userRole);
       }
 
       navigate(redirectTo, {
