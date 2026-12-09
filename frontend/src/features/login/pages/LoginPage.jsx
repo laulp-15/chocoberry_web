@@ -1,4 +1,3 @@
-// src/features/login/pages/LoginPage.jsx
 
 import { useEffect, useState } from "react";
 
@@ -12,9 +11,11 @@ import AuthLayout from "../components/AuthLayout";
 import AuthInput from "../components/AuthInput";
 import GoogleButton from "../components/GoogleButton";
 import MoltenMetal from "../components/MoltenMetal";
+
 import {
   canEnterPanel,
   firstAllowedAdminPath,
+  isAllowedAdminPath,
 } from "../../../shared/permissions/panelPermissions";
 
 import { useAuth } from "../hooks/useAuth";
@@ -99,15 +100,11 @@ export default function LoginPage() {
   }
 
   function validateAll() {
-    const normalizedEmail = normalizeEmail(
-      form.email
-    );
+    const normalizedEmail = normalizeEmail(form.email);
 
     const nextErrors = {
       email: validateEmail(normalizedEmail),
-      password: validateLoginPassword(
-        form.password
-      ),
+      password: validateLoginPassword(form.password),
     };
 
     setErrors(nextErrors);
@@ -141,8 +138,13 @@ export default function LoginPage() {
         remember: form.remember,
       });
 
-      const userRole = sessionUser?.role || sessionUser?.rol || sessionUser?.tipo;
+      const userRole =
+        sessionUser?.role ||
+        sessionUser?.rol ||
+        sessionUser?.tipo;
+
       const from = location.state?.from;
+
       const panelPath = canEnterPanel(
         sessionUser?.permissions,
         sessionUser?.role,
@@ -152,14 +154,31 @@ export default function LoginPage() {
         : null;
 
       let redirectTo;
-      const safeFrom = typeof from === "string" && from.startsWith("/") ? from : "";
 
-      if (safeFrom) {
-        redirectTo = safeFrom;
-      } else if (panelPath) {
-        redirectTo = panelPath;
+      const safeFrom =
+        typeof from === "string" &&
+        from.startsWith("/") &&
+        !from.startsWith("//")
+          ? from
+          : "";
+
+      const fromEsAdmin = safeFrom.startsWith("/admin");
+
+      if (panelPath) {
+        redirectTo =
+          safeFrom &&
+          (!fromEsAdmin ||
+            isAllowedAdminPath(
+              safeFrom,
+              sessionUser?.permissions
+            ))
+            ? safeFrom
+            : panelPath;
       } else {
-        redirectTo = defaultRouteForRole(userRole);
+        redirectTo =
+          safeFrom && !fromEsAdmin
+            ? safeFrom
+            : defaultRouteForRole(userRole);
       }
 
       navigate(redirectTo, {
@@ -208,153 +227,149 @@ export default function LoginPage() {
       }
       title="¡Bienvenido!"
       subtitle="Inicia sesión para continuar"
-        footer={
-          <>
-            ¿No tienes cuenta?{" "}
-            <Link to="/registro">
-              Regístrate
-            </Link>
-          </>
-        }
+      footer={
+        <>
+          ¿No tienes cuenta?{" "}
+          <Link to="/registro">
+            Regístrate
+          </Link>
+        </>
+      }
+    >
+      <form
+        className="auth-panel-body"
+        onSubmit={handleSubmit}
+        noValidate
+        aria-busy={loading}
       >
-        <form
-          className="auth-panel-body"
-          onSubmit={handleSubmit}
-          noValidate
-          aria-busy={loading}
+        {serverError && (
+          <div
+            className="auth-banner auth-banner--error"
+            role="alert"
+            aria-live="assertive"
+          >
+            <i
+              className="fa-solid fa-circle-exclamation"
+              aria-hidden="true"
+            />
+            <span>
+              {serverError}
+              {isLocked && (
+                <>
+                  {" "}
+                  <strong>
+                    ({lockSeconds}s)
+                  </strong>
+                </>
+              )}
+            </span>
+          </div>
+        )}
+
+        <AuthInput
+          label="Correo electrónico"
+          name="email"
+          type="email"
+          icon="envelope"
+          placeholder="tu correo@email.com"
+          value={form.email}
+          onChange={(value) =>
+            updateField("email", value)
+          }
+          onBlur={() => handleBlur("email")}
+          error={errors.email}
+          autoComplete="email"
+          disabled={isDisabled}
+          required
+        />
+
+        <AuthInput
+          label="Contraseña"
+          name="password"
+          type="password"
+          icon="lock"
+          placeholder="••••••••"
+          value={form.password}
+          onChange={(value) =>
+            updateField("password", value)
+          }
+          onBlur={() => handleBlur("password")}
+          error={errors.password}
+          autoComplete="current-password"
+          disabled={isDisabled}
+          required
+        />
+
+        <div className="auth-remember-row">
+          <label htmlFor="remember-session">
+            <input
+              id="remember-session"
+              name="remember"
+              type="checkbox"
+              checked={form.remember}
+              onChange={(event) =>
+                updateField(
+                  "remember",
+                  event.target.checked
+                )
+              }
+              disabled={isDisabled}
+            />
+            <span>Recordarme</span>
+          </label>
+
+          <Link
+            to="/recuperar-contrasena"
+            className="auth-inline-link"
+          >
+            ¿Olvidaste tu contraseña?
+          </Link>
+        </div>
+
+        <button
+          type="submit"
+          className="auth-submit-btn"
+          disabled={isDisabled}
+          aria-disabled={isDisabled}
         >
-          {serverError && (
-            <div
-              className="auth-banner auth-banner--error"
-              role="alert"
-              aria-live="assertive"
-            >
+          {loading ? (
+            <>
               <i
-                className="fa-solid fa-circle-exclamation"
+                className="fa-solid fa-spinner fa-spin"
                 aria-hidden="true"
               />
-              <span>
-                {serverError}
-                {isLocked && (
-                  <>
-                    {" "}
-                    <strong>
-                      ({lockSeconds}s)
-                    </strong>
-                  </>
-                )}
-              </span>
-            </div>
-          )}
-
-          <AuthInput
-            label="Correo electrónico"
-            name="email"
-            type="email"
-            icon="envelope"
-            placeholder="tu correo@email.com"
-            value={form.email}
-            onChange={(value) =>
-              updateField("email", value)
-            }
-            onBlur={() =>
-              handleBlur("email")
-            }
-            error={errors.email}
-            autoComplete="email"
-            disabled={isDisabled}
-            required
-          />
-
-          <AuthInput
-            label="Contraseña"
-            name="password"
-            type="password"
-            icon="lock"
-            placeholder="••••••••"
-            value={form.password}
-            onChange={(value) =>
-              updateField("password", value)
-            }
-            onBlur={() =>
-              handleBlur("password")
-            }
-            error={errors.password}
-            autoComplete="current-password"
-            disabled={isDisabled}
-            required
-          />
-
-          <div className="auth-remember-row">
-            <label htmlFor="remember-session">
-              <input
-                id="remember-session"
-                name="remember"
-                type="checkbox"
-                checked={form.remember}
-                onChange={(event) =>
-                  updateField(
-                    "remember",
-                    event.target.checked
-                  )
-                }
-                disabled={isDisabled}
+              Ingresando...
+            </>
+          ) : isLocked ? (
+            <>
+              <i
+                className="fa-solid fa-lock"
+                aria-hidden="true"
               />
-              <span>Recordarme</span>
-            </label>
+              Bloqueado ({lockSeconds}s)
+            </>
+          ) : (
+            <>
+              <i
+                className="fa-solid fa-right-to-bracket"
+                aria-hidden="true"
+              />
+              Ingresar
+            </>
+          )}
+        </button>
 
-            <Link
-              to="/recuperar-contrasena"
-              className="auth-inline-link"
-            >
-              ¿Olvidaste tu contraseña?
-            </Link>
-          </div>
+        <div
+          className="auth-divider"
+          role="separator"
+          aria-label="O continúa con"
+        >
+          <span>o continúa con</span>
+        </div>
 
-          <button
-            type="submit"
-            className="auth-submit-btn"
-            disabled={isDisabled}
-            aria-disabled={isDisabled}
-          >
-            {loading ? (
-              <>
-                <i
-                  className="fa-solid fa-spinner fa-spin"
-                  aria-hidden="true"
-                />
-                Ingresando...
-              </>
-            ) : isLocked ? (
-              <>
-                <i
-                  className="fa-solid fa-lock"
-                  aria-hidden="true"
-                />
-                Bloqueado ({lockSeconds}s)
-              </>
-            ) : (
-              <>
-                <i
-                  className="fa-solid fa-right-to-bracket"
-                  aria-hidden="true"
-                />
-                Ingresar
-              </>
-            )}
-          </button>
-
-          <div
-            className="auth-divider"
-            role="separator"
-            aria-label="O continúa con"
-          >
-            <span>o continúa con</span>
-          </div>
-
-          <GoogleButton />
-        </form>
-      </AuthLayout>
+        <GoogleButton />
+      </form>
+    </AuthLayout>
   );
 }
 
@@ -363,13 +378,21 @@ export default function LoginPage() {
  * panel. Los roles con panel usan firstAllowedAdminPath.
  */
 function defaultRouteForRole(role) {
-  const normalizedRole = role ? String(role).trim().toLowerCase() : "";
+  const normalizedRole = role
+    ? String(role).trim().toLowerCase()
+    : "";
 
-  if (normalizedRole === "administrador" || normalizedRole === "admin") {
+  if (
+    normalizedRole === "administrador" ||
+    normalizedRole === "admin"
+  ) {
     return "/productos";
   }
 
-  if (normalizedRole === "repartidor" || normalizedRole === "delivery") {
+  if (
+    normalizedRole === "repartidor" ||
+    normalizedRole === "delivery"
+  ) {
     return "/users/orders";
   }
 
