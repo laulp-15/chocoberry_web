@@ -243,6 +243,7 @@ export function serializarComprobante(row) {
     monto:
       row.monto === null || row.monto === undefined ? null : Number(row.monto),
     fecha: row.fecha,
+    fechaAprobacion: row.fecha_aprobacion ?? null,
     motivoDevolucion: row.motivo_devolucion ?? null,
     estado: { id: row.id_estado, nombre: row.estado_comprobante },
   };
@@ -311,5 +312,32 @@ export function serializarPedido(row, lineas = [], comprobantes = []) {
     saldo,
     puedeSubirComprobante:
       row.estado === 'Pendiente' && saldo > 0 && comprobantesPendientes < 3,
+  };
+}
+
+/**
+ * Convierte una fila de `venta` (con el pedido, cliente, estado y municipio)
+ * más las líneas y comprobantes del pedido al objeto público. La venta conserva
+ * el contexto del pedido pero su `id` y `fecha` son los del evento de venta.
+ */
+export function serializarVenta(row, lineas = [], comprobantes = [], ventasPedido = []) {
+  const pedido = serializarPedido(row, lineas, comprobantes);
+  if (!pedido) return null;
+
+  const montoVenta = Number(row.monto_venta ?? 0);
+
+  return {
+    ...pedido,
+    id: row.id_venta,
+    idPedido: row.id,
+    montoVenta,
+    totalVenta: montoVenta,
+    fecha: row.fecha_venta,
+    fechaPedido: row.fecha,
+    ventasPedido: ventasPedido.map((venta) => ({
+      id: venta.id,
+      monto: Number(venta.monto ?? 0),
+      fecha: venta.fecha,
+    })),
   };
 }

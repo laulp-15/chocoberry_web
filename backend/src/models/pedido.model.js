@@ -213,17 +213,19 @@ async function insertarConLineas(conexion, { pedido, lineas, comprobante }) {
   const idPedido = resultado.insertId;
   await productoPedidoModel.insertarLineas(conexion, idPedido, lineas);
 
+  let idComprobante = null;
   if (comprobante) {
-    await comprobantePagoModel.crear(conexion, {
+    idComprobante = await comprobantePagoModel.crear(conexion, {
       url: comprobante.url,
       publicId: comprobante.public_id ?? null,
       idPedido,
       idEstado: comprobante.id_estado,
       monto: comprobante.monto ?? null,
+      aprobado: comprobante.aprobado ?? false,
     });
   }
 
-  return idPedido;
+  return { id: idPedido, idComprobante };
 }
 
 export async function crearConLineas({ pedido, lineas, comprobante }, conexion = null) {

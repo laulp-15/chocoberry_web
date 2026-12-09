@@ -24,6 +24,11 @@ function fechaISO(dias) {
 
 const FECHA_ENTREGA = fechaISO(6);
 
+// Fecha propia para la edición: al agregar productos sube el total de fresas y
+// la anticipación mínima puede pasar de 2 a 10/15 días. Con 16 días queda
+// dentro de la ventana máxima (20) y con margen suficiente.
+const FECHA_EDICION = fechaISO(16);
+
 const redondear2 = (valor) =>
   Math.round((Number(valor) + Number.EPSILON) * 100) / 100;
 
@@ -93,9 +98,9 @@ describe('Módulo de comprobantes de pago', () => {
     return res.body.data.token;
   }
 
-  async function crearPedido(idUsuario) {
+  async function crearPedido(idUsuario, fechaEntrega = FECHA_ENTREGA) {
     const res = await auth(request(app).post('/api/pedidos'), tokenCliente)
-      .field('fechaEntrega', FECHA_ENTREGA)
+      .field('fechaEntrega', fechaEntrega)
       .field('direccion', 'Calle 10 # 20-30')
       .field('idMunicipio', String(municipio.id))
       .field('nombreReceptor', 'Receptor Comprobantes')
@@ -186,6 +191,7 @@ describe('Módulo de comprobantes de pago', () => {
     color = colores.body.data[0];
 
     await fijarTope(FECHA_ENTREGA);
+    await fijarTope(FECHA_EDICION);
 
     const pedidoDetalle = await crearPedido(clienteId);
     pedidoDetalleId = pedidoDetalle.id;
@@ -223,7 +229,7 @@ describe('Módulo de comprobantes de pago', () => {
       await auth(request(app).delete(`/api/pedidos/${id}`));
     }
 
-    await restablecerFechas([FECHA_ENTREGA]);
+    await restablecerFechas([FECHA_ENTREGA, FECHA_EDICION]);
 
     for (const id of [otroClienteId, clienteId]) {
       if (id) await auth(request(app).delete(`/api/usuarios/${id}`));
@@ -434,5 +440,100 @@ describe('Módulo de comprobantes de pago', () => {
     const actual = await detalle(pedidoSobrepagoId);
     expect(actual.body.data.totalPagado).toBe(0);
     expect(actual.body.data.saldo).toBeCloseTo(totalSobrepago, 2);
+  });
+
+  // Caso de negocio completo: un pedido pagado al 100% se edita para agregar
+  // un producto, debe quedar saldo pendiente y el cliente debe poder subir un
+  // nuevo comprobante que el admin aprueba por ese saldo.
+  it('editar un pedido ya pagado genera saldo y permite subir y aprobar otro comprobante', async () => {
+    const pedido = await crearPedido(clienteId, FECHA_EDICION);
+    const totalOriginal = pedido.total;
+    const lineaOriginal = pedido.lineas[0];
+    const comprobanteOriginalId = pedido.comprobantes[0].id;
+
+    // 1) Se aprueba el comprobante inicial por el total: queda sin saldo y ya
+    // no admite más comprobantes.
+    const pagoCompleto = await aprobar(comprobanteOriginalId, totalOriginal);
+    expect(pagoCompleto.status).toBe(200);
+    expect(pagoCompleto.body.data.pedido.totalPagado).toBeCloseTo(
+      totalOriginal,
+      2
+    );
+    expect(pagoCompleto.body.data.pedido.saldo).toBe(0);
+    expect(pagoCompleto.body.data.pedido.puedeSubirComprobante).toBe(false);
+
+    // 2) El admin edita el pedido agregando una línea nueva (sin `id`). La
+    // línea existente conserva su id y su precio histórico.
+    const edicion = await auth(
+      request(app).put(`/api/pedidos/${pedido.id}`)
+    ).send({
+      lineas: [
+        {
+          id: lineaOriginal.id,
+          idProducto: producto.id,
+          idPresentacion: presentacion.id,
+          cantidadProductos: 1,
+          idColorGlaseado: color.id,
+          letrasFresas: 'OK',
+        },
+        {
+          idProducto: producto.id,
+          idPresentacion: presentacion.id,
+          cantidadProductos: 1,
+          idColorGlaseado: color.id,
+        },
+      ],
+    });
+
+    expect(edicion.status).toBe(200);
+    expect(edicion.body.data.lineas).toHaveLength(2);
+
+    const saldoTrasEdicion = redondear2(
+      edicion.body.data.total - totalOriginal
+    );
+    expect(saldoTrasEdicion).toBeGreaterThan(0);
+    expect(edicion.body.data.total).toBeGreaterThan(totalOriginal);
+    // El comprobante aprobado anterior se conserva con su monto original.
+    expect(edicion.body.data.totalPagado).toBeCloseTo(totalOriginal, 2);
+    expect(edicion.body.data.saldo).toBeCloseTo(saldoTrasEdicion, 2);
+    expect(edicion.body.data.puedeSubirComprobante).toBe(true);
+
+    const comprobanteOriginal = edicion.body.data.comprobantes.find(
+      (c) => c.id === comprobanteOriginalId
+    );
+    expect(comprobanteOriginal).toBeTruthy();
+    expect(comprobanteOriginal.monto).toBeCloseTo(totalOriginal, 2);
+    expect(comprobanteOriginal.estado.nombre).toBe('Aprobado');
+    expect(edicion.body.data.comprobantes).toHaveLength(1);
+
+    // 3) El cliente sube el comprobante del saldo restante.
+    const subida = await subirComprobante(pedido.id);
+    expect(subida.status).toBe(201);
+    expect(subida.body.data.comprobantes).toHaveLength(2);
+    expect(subida.body.data.puedeSubirComprobante).toBe(true);
+
+    const comprobanteSaldo = subida.body.data.comprobantes.find(
+      (c) => c.id !== comprobanteOriginalId
+    );
+    expect(comprobanteSaldo).toBeTruthy();
+    expect(comprobanteSaldo.estado.nombre).toBe('Pendiente');
+    expect(comprobanteSaldo.monto).toBeNull();
+
+    // 4) No se puede aprobar más que el saldo pendiente.
+    const exceso = await aprobar(
+      comprobanteSaldo.id,
+      redondear2(saldoTrasEdicion + 1000)
+    );
+    expect(exceso.status).toBe(422);
+
+    // 5) Aprobado por el saldo exacto, el pedido queda saldado.
+    const completo = await aprobar(comprobanteSaldo.id, saldoTrasEdicion);
+    expect(completo.status).toBe(200);
+    expect(completo.body.data.pedido.totalPagado).toBeCloseTo(
+      edicion.body.data.total,
+      2
+    );
+    expect(completo.body.data.pedido.saldo).toBe(0);
+    expect(completo.body.data.pedido.puedeSubirComprobante).toBe(false);
   });
 });

@@ -4,7 +4,6 @@
 // y meses. Los pedidos pendientes/entregados y los demás agregados siguen
 // siendo una foto global del negocio.
 import { NotFoundError } from '../errors/index.js';
-import { ESTADOS_VENTA } from './venta.service.js';
 import * as dashboardModel from '../models/dashboard.model.js';
 import { redondear2 } from '../utils/number.js';
 import {
@@ -142,12 +141,10 @@ export async function obtenerResumen(filtros = {}) {
   const rangoMesSeleccionado = {
     desde: fechaHora(mesInicio),
     hastaExclusiva: fechaHora(mesFinExclusivo),
-    estados: ESTADOS_VENTA,
   };
   const rangoMesAnterior = {
     desde: fechaHora(sumarMeses(mesInicio, -1)),
     hastaExclusiva: fechaHora(mesInicio),
-    estados: ESTADOS_VENTA,
   };
 
   const [
@@ -165,18 +162,15 @@ export async function obtenerResumen(filtros = {}) {
     dashboardModel.ingresosPorDia({
       desde: fechaHora(mesInicio),
       hastaExclusiva: fechaHora(mesFinExclusivo),
-      estados: ESTADOS_VENTA,
     }),
     dashboardModel.ingresosPorMes({
       desde: fechaHora(anioInicio),
       hastaExclusiva: fechaHora(anioFinExclusivo),
-      estados: ESTADOS_VENTA,
     }),
     dashboardModel.contarPedidosPorEstado(),
     dashboardModel.contarPedidosPorMunicipio(),
     dashboardModel.resumenResenas(),
     dashboardModel.topProductos({
-      estados: ESTADOS_VENTA,
       limite: 5,
       desde: fechaHora(mesInicio),
       hastaExclusiva: fechaHora(mesFinExclusivo),

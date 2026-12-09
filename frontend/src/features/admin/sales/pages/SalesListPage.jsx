@@ -7,7 +7,7 @@ import useDebouncedValue from "../../../../shared/hooks/useDebouncedValue";
 import useSales from "../hooks/useSales";
 import * as saleService from "../services/saleService";
 import SalesReportModal from "../components/SalesReportModal";
-import { formatDisplayDate } from "../../orders/utils/orderDisplay";
+import { formatDisplayDateTime } from "../../orders/utils/orderDisplay";
 import { formatPrice } from "../../../../shared/utils/formatPrice";
 import "../../../../shared/css/adminCrud.css";
 import "./SalesListPage.css";
@@ -63,11 +63,20 @@ export default function SalesListPage() {
     },
     { key: "cliente", label: "Cliente" },
     {
-      key: "fecha",
-      label: "Fecha",
-      render: (row) => formatDisplayDate(row.fecha),
+      key: "idPedido",
+      label: "Pedido #",
+      render: (row) => (row.idPedido ? `#${row.idPedido}` : "—"),
     },
-    { key: "total", label: "Total", render: (row) => formatPrice(row.total) },
+    {
+      key: "fecha",
+      label: "Fecha y hora",
+      render: (row) => formatDisplayDateTime(row.fechaVenta),
+    },
+    {
+      key: "total",
+      label: "Monto de venta",
+      render: (row) => formatPrice(row.montoVenta),
+    },
     {
       key: "actions",
       label: "Acciones",

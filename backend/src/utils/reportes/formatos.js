@@ -63,6 +63,53 @@ export function formatearFechaHora(valor) {
   return `${formatearFechaCorta(fecha)} ${hora}:${minuto}`;
 }
 
+// Convierte fechas con hora (Date o texto MySQL) preservando la hora.
+function aFechaHora(valor) {
+  if (!valor) return null;
+  if (valor instanceof Date) return valor;
+
+  const texto = String(valor).trim();
+  const coincidencia = texto.match(
+    /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/
+  );
+
+  if (coincidencia) {
+    return new Date(
+      Number(coincidencia[1]),
+      Number(coincidencia[2]) - 1,
+      Number(coincidencia[3]),
+      Number(coincidencia[4] ?? 0),
+      Number(coincidencia[5] ?? 0),
+      Number(coincidencia[6] ?? 0)
+    );
+  }
+
+  const fecha = new Date(texto);
+  return Number.isNaN(fecha.getTime()) ? null : fecha;
+}
+
+const fechaHoraColombia = new Intl.DateTimeFormat('es-CO', {
+  timeZone: 'America/Bogota',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** Fecha/hora en Colombia (America/Bogota) -> "dd/mm/yyyy hh:mm". */
+export function formatearFechaHoraColombia(valor) {
+  const fecha = aFechaHora(valor);
+  if (!fecha) return '—';
+
+  const partes = Object.fromEntries(
+    fechaHoraColombia.formatToParts(fecha).map((parte) => [parte.type, parte.value])
+  );
+
+  return `${partes.day}/${partes.month}/${partes.year} ${partes.hour}:${partes.minute}`;
+}
+
 /** "YYYY-MM" -> "marzo de 1999". */
 export function formatearMesLargo(valor) {
   if (!valor) return '—';

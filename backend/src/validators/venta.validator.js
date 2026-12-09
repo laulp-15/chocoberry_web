@@ -1,6 +1,6 @@
 // src/validators/venta.validator.js
 // Ventas reutiliza los filtros de pedidos. Se excluye idEstado porque Ventas
-// trabaja con nombres de estado y solo acepta los estados de venta.
+// filtra por el nombre del estado actual del pedido (cualquier estado).
 import { z } from 'zod';
 import {
   fechaHoyColombia,

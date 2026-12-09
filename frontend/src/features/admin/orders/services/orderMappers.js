@@ -42,6 +42,7 @@ function mapComprobante(comprobante) {
         ? null
         : Number(comprobante.monto),
     fecha: comprobante.fecha,
+    fechaAprobacion: comprobante.fechaAprobacion ?? null,
     motivoDevolucion: comprobante.motivoDevolucion ?? "",
     estadoId: comprobante.estado?.id ?? null,
     estado: comprobante.estado?.nombre ?? "",

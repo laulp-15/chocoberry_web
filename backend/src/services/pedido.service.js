@@ -27,6 +27,7 @@ import * as capacidadService from './capacidad.service.js';
 import * as carritoService from './carrito.service.js';
 import * as emailService from './emailService.js';
 import * as municipioService from './municipio.service.js';
+import * as ventaService from './venta.service.js';
 import {
   borrarImagenComprobante,
   borrarImagenEvidencia,
@@ -564,6 +565,7 @@ export async function crear(datos, usuario, comprobante) {
       public_id: comprobanteSubido.public_id,
       id_estado: estadoComprobante.id,
       monto: autoAprobado ? total : null,
+      aprobado: autoAprobado,
     };
   }
 
@@ -571,8 +573,8 @@ export async function crear(datos, usuario, comprobante) {
   try {
     const id = await capacidadService.reservarCupoYEjecutar(
       { fecha: datos.fechaEntrega, fresas },
-      (conexion) =>
-        pedidoModel.crearConLineas(
+      async (conexion) => {
+        const { id: idPedido, idComprobante } = await pedidoModel.crearConLineas(
           {
             pedido: {
               fecha_entrega: normalizarFechaEntrega(datos.fechaEntrega),
@@ -590,7 +592,20 @@ export async function crear(datos, usuario, comprobante) {
             comprobante: comprobanteInicial,
           },
           conexion
-        )
+        );
+
+        // El comprobante del staff queda aprobado y completa el pago al crear
+        // el pedido, por lo que también se registra la venta.
+        if (comprobanteInicial?.aprobado && idComprobante) {
+          await ventaService.registrarVentaSiCompleto(
+            conexion,
+            idPedido,
+            idComprobante
+          );
+        }
+
+        return idPedido;
+      }
     );
 
     creado = true;

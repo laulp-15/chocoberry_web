@@ -4,13 +4,15 @@
 import { query } from '../config/db.js';
 
 const SELECT_BASE = `SELECT cp.id, cp.url, cp.public_id, cp.monto, cp.fecha,
-                            cp.motivo_devolucion, cp.id_pedido, cp.id_estado,
+                            cp.fecha_aprobacion, cp.motivo_devolucion,
+                            cp.id_pedido, cp.id_estado,
                             ec.nombre AS estado_comprobante
                        FROM comprobantePago cp
                        JOIN estadosComprobante ec ON ec.id = cp.id_estado`;
 
 const SELECT_CON_PEDIDO = `SELECT cp.id, cp.url, cp.public_id, cp.monto, cp.fecha,
-                                  cp.motivo_devolucion, cp.id_pedido, cp.id_estado,
+                                  cp.fecha_aprobacion, cp.motivo_devolucion,
+                                  cp.id_pedido, cp.id_estado,
                                   ec.nombre AS estado_comprobante,
                                   p.id_usuario, p.id_estado AS id_estado_pedido,
                                   ep.nombre AS estado_pedido
@@ -71,12 +73,13 @@ export async function buscarPedidoParaComprobante(idPedido, conexion) {
 
 export async function crear(
   conexion,
-  { url, publicId = null, idPedido, idEstado, monto = null }
+  { url, publicId = null, idPedido, idEstado, monto = null, aprobado = false }
 ) {
   const resultado = await ejecutar(
-    `INSERT INTO comprobantePago (url, public_id, id_pedido, id_estado, monto)
-     VALUES (?, ?, ?, ?, ?)`,
-    [url, publicId, idPedido, idEstado, monto],
+    `INSERT INTO comprobantePago
+       (url, public_id, id_pedido, id_estado, monto, fecha_aprobacion)
+     VALUES (?, ?, ?, ?, ?, IF(?, CURRENT_TIMESTAMP, NULL))`,
+    [url, publicId, idPedido, idEstado, monto, aprobado],
     conexion
   );
   return resultado.insertId;
@@ -86,7 +89,8 @@ export async function crear(
 export async function aprobar(conexion, id, { monto, idEstado, idEstadoPendiente }) {
   const resultado = await ejecutar(
     `UPDATE comprobantePago
-        SET id_estado = ?, monto = ?, motivo_devolucion = NULL
+        SET id_estado = ?, monto = ?, motivo_devolucion = NULL,
+            fecha_aprobacion = CURRENT_TIMESTAMP
       WHERE id = ? AND id_estado = ?`,
     [idEstado, monto, id, idEstadoPendiente],
     conexion
