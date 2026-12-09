@@ -22,6 +22,7 @@ export const registroSchema = z.object({
   contrasena: contrasenaField,
   telefono: telefonoField,
   direccion: direccionField,
+  aceptaRecordatorios: z.boolean().optional().default(false),
 });
 
 // Login: no se re-exige la política de contraseña (puede ser antigua).
@@ -42,6 +43,13 @@ export const restablecerSchema = z.object({
 export const cambioContrasenaSchema = z.object({
   contrasenaActual: z.string().min(1, 'La contraseña actual es obligatoria.'),
   nuevaContrasena: contrasenaField,
+});
+
+export const preferenciaRecordatoriosSchema = z.object({
+  aceptaRecordatorios: z.boolean({
+    required_error: 'La preferencia de recordatorios es obligatoria.',
+    invalid_type_error: 'La preferencia de recordatorios debe ser verdadera o falsa.',
+  }),
 });
 
 // Edición del propio perfil (no permite cambiar rol, estado ni contraseña).

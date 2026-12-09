@@ -15,6 +15,7 @@ import catalogoRoutes from './catalogo.routes.js';
 import pedidoRoutes from './pedido.routes.js';
 import carritoRoutes from './carrito.routes.js';
 import quickpyRoutes from './quickpy.routes.js';
+import recordatorioRoutes from './recordatorio.routes.js';
 import comprobanteRoutes from './comprobante.routes.js';
 import ventaRoutes from './venta.routes.js';
 import resenaRoutes from './resena.routes.js';
@@ -48,6 +49,7 @@ router.use('/pedidos', pedidoRoutes);
 router.use('/carrito', carritoRoutes);
 // Servicio QuickPy Cart protegido con clave de servicio.
 router.use('/quickpy', quickpyRoutes);
+router.use('/recordatorios', recordatorioRoutes);
 // Acciones sobre comprobantes de pago existentes.
 router.use('/comprobantes', comprobanteRoutes);
 // Ventas (vista de solo lectura de pedidos confirmados).

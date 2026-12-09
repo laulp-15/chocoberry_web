@@ -18,6 +18,8 @@ export function serializarUsuario(row) {
     correo: row.correo,
     telefono: row.telefono,
     direccion: row.direccion,
+    aceptaRecordatorios: Boolean(row.acepta_recordatorios),
+    fechaCambioRecordatorios: row.fecha_cambio_recordatorios ?? null,
     fechaRegistro: row.fecha,
     estado: Boolean(row.estado),
     rol: row.nombre_rol

@@ -8,6 +8,7 @@ import {
   actualizarPerfilSchema,
   cambioContrasenaSchema,
   loginSchema,
+  preferenciaRecordatoriosSchema,
   recuperacionSchema,
   registroSchema,
   restablecerSchema,
@@ -35,6 +36,12 @@ router.post(
 router.post('/logout', verifyToken, authController.logout);
 router.get('/me', verifyToken, authController.perfil);
 router.put('/me', verifyToken, validar(actualizarPerfilSchema), authController.actualizarPerfil);
+router.patch(
+  '/me/recordatorios',
+  verifyToken,
+  validar(preferenciaRecordatoriosSchema),
+  authController.actualizarPreferenciaRecordatorios
+);
 router.put('/me/password', verifyToken, validar(cambioContrasenaSchema), authController.cambiarContrasena);
 
 export default router;

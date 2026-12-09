@@ -129,11 +129,14 @@ export async function contar(filtros = {}) {
 
 /** Inserta un usuario y devuelve su id. */
 export async function crear(datos) {
+  const incluyePreferencia = datos.acepta_recordatorios !== undefined;
+  const fechaPreferenciaSql = incluyePreferencia ? 'UTC_TIMESTAMP()' : 'NULL';
   const resultado = await query(
     `INSERT INTO usuario
        (nombres, apellidos, tipo_documento, numero_documento, correo, contrasena,
-        telefono, direccion, estado, id_rol)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        telefono, direccion, estado, id_rol, acepta_recordatorios,
+        fecha_cambio_recordatorios)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${fechaPreferenciaSql})`,
     [
       datos.nombres,
       datos.apellidos,
@@ -145,6 +148,7 @@ export async function crear(datos) {
       datos.direccion ?? null,
       datos.estado ? 1 : 0,
       datos.id_rol,
+      incluyePreferencia ? (datos.acepta_recordatorios ? 1 : 0) : 0,
     ]
   );
   return resultado.insertId;
@@ -166,6 +170,16 @@ export async function actualizar(id, campos) {
 
   valores.push(id);
   await query(`UPDATE usuario SET ${asignaciones.join(', ')} WHERE id = ?`, valores);
+  return buscarPorId(id);
+}
+
+export async function actualizarPreferenciaRecordatorios(id, acepta) {
+  await query(
+    `UPDATE usuario
+        SET acepta_recordatorios = ?, fecha_cambio_recordatorios = UTC_TIMESTAMP()
+      WHERE id = ?`,
+    [acepta ? 1 : 0, id]
+  );
   return buscarPorId(id);
 }
 
