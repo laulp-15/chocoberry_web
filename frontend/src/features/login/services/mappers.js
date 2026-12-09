@@ -37,6 +37,8 @@ export function mapUsuarioToSession(usuario) {
     docType: usuario.tipoDocumento ?? "",
     idNumber: usuario.numeroDocumento ?? "",
     active: usuario.estado !== false,
+    aceptaRecordatorios: Boolean(usuario.aceptaRecordatorios),
+    fechaCambioRecordatorios: usuario.fechaCambioRecordatorios ?? null,
   };
 }
 
@@ -61,6 +63,7 @@ export function toRegisterPayload(datos = {}) {
     contrasena: datos.password,
     telefono: String(datos.phone ?? "").trim(),
     direccion: String(datos.address ?? "").trim(),
+    aceptaRecordatorios: Boolean(datos.acceptReminders),
   };
 }
 

@@ -68,6 +68,22 @@ export async function updateProfile(updates) {
   }
 }
 
+/**
+ * PATCH /auth/me/recordatorios -> guarda la preferencia de recordatorios del
+ * usuario autenticado. El backend exige el booleano y devuelve la sesión
+ * completa (con permisos).
+ */
+export async function updateReminderPreference(aceptaRecordatorios) {
+  try {
+    const usuario = await api.patch("/auth/me/recordatorios", {
+      aceptaRecordatorios: Boolean(aceptaRecordatorios),
+    });
+    return mapUsuarioToSession(usuario);
+  } catch (error) {
+    throw mapProfileError(error);
+  }
+}
+
 /** PUT /auth/me/password -> cambia la contraseña del usuario autenticado. */
 export async function changePassword({ currentPassword, newPassword }) {
   try {

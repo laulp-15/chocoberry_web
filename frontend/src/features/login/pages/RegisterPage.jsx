@@ -97,6 +97,7 @@ export default function RegisterPage() {
     password: "",
     confirmPassword: "",
     acceptTerms: false,
+    acceptReminders: false,
   });
 
   // ============================================================
@@ -581,6 +582,24 @@ export default function RegisterPage() {
                 {errors.acceptTerms}
               </div>
             )}
+          </div>
+
+          {/* RECORDATORIOS (opcional) */}
+          <div className="auth-terms-group">
+            <label className="auth-checkbox-row">
+              <input
+                type="checkbox"
+                checked={form.acceptReminders}
+                onChange={(e) =>
+                  updateField("acceptReminders", e.target.checked)
+                }
+                disabled={isDisabled}
+              />
+              <span>
+                Quiero recibir recordatorios por correo si dejo productos en mi
+                carrito. Podré cancelarlos en cualquier momento.
+              </span>
+            </label>
           </div>
 
           {/* BOTÓN DE REGISTRO */}
