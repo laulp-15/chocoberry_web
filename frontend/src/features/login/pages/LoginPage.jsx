@@ -9,7 +9,7 @@ import {
 
 import AuthLayout from "../components/AuthLayout";
 import AuthInput from "../components/AuthInput";
-import GoogleButton from "../components/GoogleButton";
+// import GoogleButton from "../components/GoogleButton"; // Oculto temporalmente (SSO no conectado). Descomentar para reactivar.
 import MoltenMetal from "../components/MoltenMetal";
 
 import {
@@ -359,17 +359,19 @@ export default function LoginPage() {
           )}
         </button>
 
-        <div
-          className="auth-divider"
-          role="separator"
-          aria-label="O continúa con"
-        >
-          <span>o continúa con</span>
-        </div>
+          {/* Botón de Google oculto temporalmente (SSO no conectado). Descomentar para reactivar.
+          <div
+            className="auth-divider"
+            role="separator"
+            aria-label="O continúa con"
+          >
+            <span>o continúa con</span>
+          </div>
 
-        <GoogleButton />
-      </form>
-    </AuthLayout>
+          <GoogleButton />
+          */}
+        </form>
+      </AuthLayout>
   );
 }
 

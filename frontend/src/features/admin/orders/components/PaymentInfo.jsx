@@ -20,6 +20,8 @@ export default function PaymentInfo({
   interactive = false,
   canManagePayments = false,
   canUploadPayments = false,
+  hideUploadButton = false,
+  treatAsPaid = false,
   paymentSavingId = null,
   uploadingPayment = false,
   onApprovePayment,
@@ -31,8 +33,13 @@ export default function PaymentInfo({
   if (!order) return null;
 
   const comprobantes = order.comprobantes ?? [];
-  const saldo = Math.max(0, Number(order.saldo ?? 0));
-  const paymentStatus = getPaymentStatus(order.total, order.totalPagado);
+  const saldoReal = Math.max(0, Number(order.saldo ?? 0));
+  const totalPagadoReal = Number(order.totalPagado ?? 0);
+  const saldo = treatAsPaid ? 0 : saldoReal;
+  const totalPagadoMostrado = treatAsPaid ? Number(order.total ?? 0) : totalPagadoReal;
+  const paymentStatus = treatAsPaid
+    ? { label: "Pago completo", tone: "complete" }
+    : getPaymentStatus(order.total, order.totalPagado);
   const canManageReceipt =
     interactive && canManagePayments && order.estado === "pendiente";
 
@@ -142,7 +149,9 @@ export default function PaymentInfo({
         </div>
       )}
 
+      {/* Botón de subir comprobante ocultable por condición (ej. pedido creado por admin en su propia vista). */}
       {interactive &&
+        !hideUploadButton &&
         canUploadPayments &&
         order.estado === "pendiente" &&
         order.puedeSubirComprobante && (
@@ -167,7 +176,7 @@ export default function PaymentInfo({
         <div>
           <span>Total aprobado</span>
           <strong className="paid">
-            {formatPrice(order.totalPagado ?? 0)}
+            {formatPrice(totalPagadoMostrado)}
           </strong>
         </div>
         <div>

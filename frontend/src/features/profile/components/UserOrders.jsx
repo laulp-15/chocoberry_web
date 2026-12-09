@@ -15,11 +15,14 @@ import * as orderService from '../../orders/services/orderService';
 const STATUS_STYLES = {
   Pendiente: { bg: '#F59E0B1F', text: '#B45309' },
   'En preparación': { bg: '#3B82F61F', text: '#2563EB' },
-  Despachado: { bg: '#24943C1F', text: '#24943C' },
+  Despachado: { bg: '#A855F71F', text: '#A855F7' },
   Entregado: { bg: '#2E8B571F', text: '#2E8B57' },
   Rechazado: { bg: '#DC26261F', text: '#B91C1C' },
   Cancelado: { bg: '#6B72801F', text: '#4B5563' },
 };
+
+const ACTIVE_STATUSES = new Set(['Pendiente', 'En preparación', 'Despachado']);
+const HISTORY_STATUSES = new Set(['Entregado', 'Cancelado', 'Rechazado']);
 
 const RECEIPT_STATUS_STYLES = {
   Pendiente: { bg: '#F59E0B1F', text: '#B45309' },
@@ -55,12 +58,13 @@ function formatFecha(value) {
     .replace('.', '');
 }
 
-const UserOrders = () => {
+const UserOrders = ({ mode = 'active' }) => {
   const { theme } = useOutletContext();
   const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const isDark = theme === 'dark';
+  const isHistory = mode === 'history';
 
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -77,6 +81,10 @@ const UserOrders = () => {
   const [paymentError, setPaymentError] = useState('');
   const [activeReceiptUrl, setActiveReceiptUrl] = useState('');
   const [receiptToDelete, setReceiptToDelete] = useState(null);
+
+  const visibleOrders = orders.filter((order) =>
+    isHistory ? HISTORY_STATUSES.has(order.estado) : ACTIVE_STATUSES.has(order.estado)
+  );
 
   useEffect(() => {
     let activo = true;
@@ -638,14 +646,33 @@ const UserOrders = () => {
       {/* Mensaje de bienvenida */}
       <div style={{ textAlign: 'left', marginBottom: '30px' }}>
         <h1 style={{ color: colors.title, fontSize: '28px', marginBottom: '15px', fontWeight: '800' }}>
-          Bienvenida, {user?.fullName || 'Usuario'}!
+          {isHistory ? 'Historial de pedidos' : `Bienvenida, ${user?.fullName || 'Usuario'}!`}
         </h1>
         <p style={{ color: colors.textMain, lineHeight: '1.7', fontSize: '16px', transition: 'color 0.3s ease' }}>
-          ¡Qué alegría tenerte nuevamente en Chocoberry! En este espacio podrás hacer seguimiento a tus pedidos, consultar tus compras y verificar su estado.
+          {isHistory
+            ? 'Aquí puedes consultar todos tus pedidos finalizados, con su fecha, total y estado.'
+            : '¡Qué alegría tenerte nuevamente en Chocoberry! En este espacio podrás hacer seguimiento a tus pedidos activos y verificar su estado.'}
         </p>
+        {isHistory ? (
+          <button
+            type="button"
+            onClick={() => navigate('/users/orders')}
+            style={{ marginTop: '12px', padding: 0, border: 'none', background: 'transparent', color: colors.primary, fontWeight: '600', cursor: 'pointer', textDecoration: 'underline' }}
+          >
+            Ver pedidos activos
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => navigate('/users/orders/historial')}
+            style={{ marginTop: '12px', padding: 0, border: 'none', background: 'transparent', color: colors.primary, fontWeight: '600', cursor: 'pointer', textDecoration: 'underline' }}
+          >
+            Ver historial de pedidos
+          </button>
+        )}
       </div>
 
-      {createdOrderId && (
+      {!isHistory && createdOrderId && (
         <div style={{
           display: 'flex',
           alignItems: 'center',
@@ -734,14 +761,14 @@ const UserOrders = () => {
         <p style={{ textAlign: 'center', color: colors.emptyText, marginTop: '40px', fontSize: '16px' }}>
           Cargando tus pedidos...
         </p>
-      ) : orders.length === 0 ? (
+      ) : visibleOrders.length === 0 ? (
         <div style={{ textAlign: 'center', marginTop: '40px' }}>
           <p style={{ color: colors.emptyText, fontSize: '16px', marginBottom: '16px' }}>
-            Aún no tienes pedidos.
+            {isHistory ? 'Aún no tienes pedidos en tu historial.' : 'No tienes pedidos activos en este momento.'}
           </p>
           <button
             type="button"
-            onClick={() => navigate('/productos')}
+            onClick={() => navigate(isHistory ? '/users/orders' : '/productos')}
             style={{
               padding: '10px 20px',
               border: 'none',
@@ -752,12 +779,12 @@ const UserOrders = () => {
               cursor: 'pointer',
             }}
           >
-            Ver catálogo
+            {isHistory ? 'Ver pedidos activos' : 'Ver catálogo'}
           </button>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-          {orders.map((order) => {
+          {visibleOrders.map((order) => {
             const isExpanded = expandedOrders[order.id] === true;
             const statusColors = getStatusColors(order.estado);
             const isHovered = hoveredOrder === order.id;

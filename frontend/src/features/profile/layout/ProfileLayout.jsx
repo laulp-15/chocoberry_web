@@ -51,8 +51,13 @@ const ProfileLayout = () => {
         <nav>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <li>
-            <NavLink to="/users/orders" className={({ isActive }) => `profile-nav-link${isActive ? ' active' : ''}`}>
+              <NavLink to="/users/orders" end className={({ isActive }) => `profile-nav-link${isActive ? ' active' : ''}`}>
                 Mis Pedidos
+              </NavLink>
+            </li>
+            <li>
+              <NavLink to="/users/orders/historial" className={({ isActive }) => `profile-nav-link${isActive ? ' active' : ''}`}>
+                Historial
               </NavLink>
             </li>
             <li>

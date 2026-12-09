@@ -7,7 +7,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 import AuthLayout from "../components/AuthLayout";
 import AuthInput from "../components/AuthInput";
-import GoogleButton from "../components/GoogleButton";
+// import GoogleButton from "../components/GoogleButton"; // Oculto temporalmente (SSO no conectado). Descomentar para reactivar.
 import MoltenMetal from "../components/MoltenMetal";
 
 import { useAuth } from "../hooks/useAuth";
@@ -28,6 +28,7 @@ import {
 import { DOC_TYPE_OPTIONS } from "../../../shared/utils/documentTypes";
 import { POLICY_DOCS } from "../../../shared/utils/policyDocs";
 
+const REGISTER_DOC_TYPE_OPTIONS = DOC_TYPE_OPTIONS.filter((o) => o.value !== "TI");
 const TERMS_DOCUMENT = POLICY_DOCS.find((doc) => doc.id === "politica");
 const PRIVACY_DOCUMENT = POLICY_DOCS.find((doc) => doc.id === "aviso");
 
@@ -379,7 +380,7 @@ export default function RegisterPage() {
               name="docType"
               icon="id-card"
               placeholder="Selecciona el tipo"
-              options={DOC_TYPE_OPTIONS}
+              options={REGISTER_DOC_TYPE_OPTIONS}
               value={form.docType}
               onChange={(value) => updateField("docType", value)}
               onBlur={() => handleBlur("docType")}
@@ -616,15 +617,15 @@ export default function RegisterPage() {
 
           </button>
 
-          {/* DIVIDER */}
+          {/* Botón de Google oculto temporalmente (SSO no conectado). Descomentar para reactivar.
           <div className="auth-divider">
             <span>o continúa con</span>
           </div>
 
-          {/* BOTÓN GOOGLE */}
           <div className="auth-register-google">
             <GoogleButton disabled={isDisabled} />
           </div>
+          */}
         </form>
       </AuthLayout>
   );
