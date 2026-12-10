@@ -1,5 +1,5 @@
 // src/shared/components/DatePicker.jsx
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./DatePicker.css";
 
 const WEEKDAYS = ["L", "M", "X", "J", "V", "S", "D"];
@@ -29,24 +29,6 @@ function formatDisplay(iso) {
 
 function isSameDay(a, b) {
   return a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-}
-
-function startOfToday() {
-  const t = new Date();
-  t.setHours(0, 0, 0, 0);
-  return t;
-}
-
-/** Fecha de hoy en formato ISO. */
-export function todayISO() {
-  return toISO(startOfToday());
-}
-
-/** Fecha de hoy + N días (puede ser negativo), en formato ISO. */
-export function addDaysISO(days) {
-  const d = startOfToday();
-  d.setDate(d.getDate() + days);
-  return toISO(d);
 }
 
 /** Genera la grilla de 6x7 celdas para un mes, con relleno de mes anterior/siguiente. */

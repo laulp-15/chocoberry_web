@@ -1,5 +1,5 @@
 // src/shared/components/ImageLightbox.jsx
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import "./ImageLightbox.css";
 
 /**

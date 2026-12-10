@@ -1,5 +1,5 @@
 // src/shared/components/FileDropzone.jsx
-import React, { useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   IMAGE_OR_PDF_ACCEPT,
   MAX_FILE_SIZE_MB,

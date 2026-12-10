@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/login/hooks/useAuth";
 import { usePermissions } from "../hooks/usePermissions";
-import { useTheme } from "../context/ThemeContext";
+import { useTheme } from "../context/themeContext";
 import "./AdminNavbar.css";
 
 function SunIcon() {

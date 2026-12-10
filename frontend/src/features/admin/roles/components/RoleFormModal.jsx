@@ -4,7 +4,7 @@ import Modal from "../../../../shared/components/Modal";
 import FormTextField from "../../../../shared/components/FormTextField";
 import PermissionsChecklist from "./PermissionsChecklist";
 import useFormValidation from "../../../../shared/hooks/useFormValidation";
-import { useRolesContext } from "../context/RolesContext";
+import { useRolesContext } from "../context/rolesContext";
 import "../../../../shared/css/buttons.css";
 import "./RoleFormModal.css";
 

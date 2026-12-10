@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import useFormValidation from '../../../../shared/hooks/useFormValidation';
 import { validatePhone } from '../../../login/utils/validators';
 

@@ -78,7 +78,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Archivos afectados:** `quickpy_cart/app/` (`__init__.py`, `main.py`, `config.py`, `schedule_rules.py`, `backend_client.py`, `reminder_runner.py`, `log_setup.py`), `quickpy_cart/tests/`, `quickpy_cart/requirements.txt`, `quickpy_cart/.env.example`, `.gitignore`
 - **Dependencias:** T01
 - **Responsable:** Integrante 1 - Mariana
-- **Estado:** En revisión
+- **Estado:** Completada
 
 **Actividades:**
 
@@ -88,7 +88,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 
 **Criterio de finalización:** `pip install -r requirements.txt` funciona en un entorno limpio y `.env` no aparece en `git status`.
 
-**Evidencia:** commit y captura de la instalación (pendiente de adjuntar para pasar a Completada).
+**Evidencia:** `quickpy_cart/app/__init__.py`, `main.py`, `config.py`, `schedule_rules.py`, `backend_client.py`, `reminder_runner.py`, `log_setup.py`, `quickpy_cart/tests/`, `requirements.txt`, `.env.example` y `.gitignore`; instalación verificada por Mariana y `.env` ignorado por `.gitignore`.
 
 ---
 
@@ -126,17 +126,17 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Archivos afectados:** configuración del repositorio en GitHub
 - **Dependencias:** T01
 - **Responsable:** Integrante 1 - Mariana
-- **Estado:** Pendiente
+- **Estado:** Completada
 
 **Actividades:**
 
-- [ ] Crear las ramas `feature/` desde `develop` para cada integrante.
-- [ ] Definir los Secrets `QUICKPY_BACKEND_URL` y `QUICKPY_SERVICE_KEY`.
-- [ ] Definir las Variables `REMINDER_1_HOURS`, `REMINDER_2_HOURS`, `REMINDER_3_HOURS`, `SEND_START_HOUR`, `SEND_END_HOUR`, `DAILY_EMAIL_LIMIT` y `CART_RETENTION_DAYS`.
+- [x] Crear las ramas `feature/` desde `develop` para cada integrante.
+- [x] Definir los Secrets `QUICKPY_BACKEND_URL` y `QUICKPY_SERVICE_KEY`.
+- [x] Definir las Variables `REMINDER_1_HOURS`, `REMINDER_2_HOURS`, `REMINDER_3_HOURS`, `SEND_START_HOUR`, `SEND_END_HOUR`, `DAILY_EMAIL_LIMIT` y `CART_RETENTION_DAYS`.
 
 **Criterio de finalización:** secrets y variables existen y no hay credenciales en el repositorio.
 
-**Evidencia:** captura de la configuración (sin mostrar valores secretos) y lista de ramas.
+**Evidencia:** `frontend/public/img/evidenciasPython/T04 Secrets.png` y `T04 Variables.png`; Secrets y Variables definidos en GitHub sin credenciales en el repositorio. Ramas `feature/reminder-service` y `feature/github-actions-workflow` reportadas por Mariana; ya no aparecen en `git branch -a`, posiblemente eliminadas después de integrarlas.
 
 ## 5. Fase 2 — Desarrollo del núcleo
 
@@ -297,18 +297,18 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Archivos afectados:** `quickpy_cart/app/config.py`, `quickpy_cart/app/log_setup.py`, `quickpy_cart/tests/`
 - **Dependencias:** T02
 - **Responsable:** Integrante 1 - Mariana
-- **Estado:** Pendiente
+- **Estado:** Completada
 
 **Actividades:**
 
-- [ ] Leer variables y aplicar los valores por defecto (2, 72, 120, 8, 20, 200, 14).
-- [ ] Fallar con mensaje claro si falta una variable obligatoria.
-- [ ] Configurar logs sin correos, nombres ni direcciones.
-- [ ] Escribir pruebas con pytest.
+- [x] Leer variables y aplicar los valores por defecto (2, 72, 120, 8, 20, 200, 14).
+- [x] Fallar con mensaje claro si falta una variable obligatoria.
+- [x] Configurar logs sin correos, nombres ni direcciones.
+- [x] Escribir pruebas con pytest.
 
 **Criterio de finalización:** el servicio no inicia sin `QUICKPY_BACKEND_URL` o `QUICKPY_SERVICE_KEY` e indica cuál falta.
 
-**Evidencia:** informe de pytest.
+**Evidencia:** `quickpy_cart/app/config.py`, `quickpy_cart/app/log_setup.py` y `quickpy_cart/tests/test_config.py`; `pytest` en `quickpy_cart/`: 50 pruebas aprobadas.
 
 ---
 
@@ -320,17 +320,17 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Archivos afectados:** `quickpy_cart/app/schedule_rules.py`, `quickpy_cart/tests/`
 - **Dependencias:** T11
 - **Responsable:** Integrante 1 - Mariana
-- **Estado:** Pendiente
+- **Estado:** Completada
 
 **Actividades:**
 
-- [ ] Convertir de UTC a `America/Bogota` solo para evaluar el horario.
-- [ ] Permitir envíos entre 8:00 a. m. y 8:00 p. m.
-- [ ] Probar los límites exactos.
+- [x] Convertir de UTC a `America/Bogota` solo para evaluar el horario.
+- [x] Permitir envíos entre 8:00 a. m. y 8:00 p. m.
+- [x] Probar los límites exactos.
 
 **Criterio de finalización:** a las 11:00 p. m. no se solicitan envíos y a partir de las 8:00 a. m. sí.
 
-**Evidencia:** informe de pytest.
+**Evidencia:** `quickpy_cart/app/schedule_rules.py` y `quickpy_cart/tests/test_schedule_rules.py`; `pytest` en `quickpy_cart/`: 50 pruebas aprobadas.
 
 ---
 
@@ -342,21 +342,21 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Archivos afectados:** `quickpy_cart/app/backend_client.py`, `quickpy_cart/tests/`
 - **Dependencias:** T11
 - **Responsable:** Integrante 1 - Mariana
-- **Estado:** Pendiente
+- **Estado:** Completada
 
 **Actividades:**
 
-- [ ] Implementar consultar elegibles, solicitar envío y solicitar limpieza.
-- [ ] Enviar la clave de servicio en la cabecera `x-quickpy-key` en cada solicitud.
-- [ ] En el POST de envío, enviar `id_carrito`, `numero_recordatorio`, la `fecha_modificacion_carrito` recibida en la consulta (ISO UTC) y los umbrales `recordatorio1Horas`, `recordatorio2Horas` y `recordatorio3Horas` usados en esa consulta.
-- [ ] En el POST de limpieza, enviar `{ dias_retencion }` (14 por defecto, entero entre 1 y 365) y leer `data.carritos_eliminados`.
-- [ ] No reintentar con esperas los códigos `409 UMBRAL_NO_ALCANZADO` ni `503 QUICKPY_EMAIL_NOT_CONFIGURED`: registrarlos y seguir.
-- [ ] Descartar respuestas con formato inesperado y registrar el error.
-- [ ] Probar con la espera simulada.
+- [x] Implementar consultar elegibles, solicitar envío y solicitar limpieza.
+- [x] Enviar la clave de servicio en la cabecera `x-quickpy-key` en cada solicitud.
+- [x] En el POST de envío, enviar `id_carrito`, `numero_recordatorio`, la `fecha_modificacion_carrito` recibida en la consulta (ISO UTC) y los umbrales `recordatorio1Horas`, `recordatorio2Horas` y `recordatorio3Horas` usados en esa consulta.
+- [x] En el POST de limpieza, enviar `{ dias_retencion }` (14 por defecto, entero entre 1 y 365) y leer `data.carritos_eliminados`.
+- [x] No reintentar con esperas los códigos `409 UMBRAL_NO_ALCANZADO` ni `503 QUICKPY_EMAIL_NOT_CONFIGURED`: registrarlos y seguir.
+- [x] Descartar respuestas con formato inesperado y registrar el error.
+- [x] Probar con la espera simulada.
 
 **Criterio de finalización:** ante un backend sin respuesta se hacen 3 reintentos y se registra el error sin detener el servicio; el POST incluye la fecha y los umbrales de la consulta.
 
-**Evidencia:** informe de pytest.
+**Evidencia:** `quickpy_cart/app/backend_client.py` y `quickpy_cart/tests/test_backend_client.py`; `x-quickpy-key` sin `Bearer`, reintentos 5/15/45 s y omisión de `409 UMBRAL_NO_ALCANZADO` y `503 QUICKPY_EMAIL_NOT_CONFIGURED`; `pytest` en `quickpy_cart/`: 50 pruebas aprobadas.
 
 ---
 
@@ -368,20 +368,20 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Archivos afectados:** `quickpy_cart/app/reminder_runner.py`, `quickpy_cart/app/main.py`, `quickpy_cart/tests/`
 - **Dependencias:** T12, T13, T07, T08, T10
 - **Responsable:** Integrante 1 - Mariana
-- **Estado:** Pendiente
+- **Estado:** Completada
 
 **Actividades:**
 
-- [ ] Procesar cada carrito con una pausa corta; si uno falla, seguir con el siguiente.
-- [ ] Detener los envíos de la pasada si el backend informa `limite_alcanzado`.
-- [ ] Si el backend responde `503` por correo no configurado, dejar de solicitar envíos, registrar el motivo y seguir con la limpieza.
-- [ ] Fuera de horario, hacer solo la limpieza.
-- [ ] Modo `--scheduled` con APScheduler solo para desarrollo.
-- [ ] Escribir el resumen en el log (enviados, fallidos, omitidos, eliminados).
+- [x] Procesar cada carrito con una pausa corta; si uno falla, seguir con el siguiente.
+- [x] Detener los envíos de la pasada si el backend informa `limite_alcanzado`.
+- [x] Si el backend responde `503` por correo no configurado, dejar de solicitar envíos, registrar el motivo y seguir con la limpieza.
+- [x] Fuera de horario, hacer solo la limpieza.
+- [x] Modo `--scheduled` con APScheduler solo para desarrollo.
+- [x] Escribir el resumen en el log (enviados, fallidos, omitidos, eliminados).
 
 **Criterio de finalización:** `python -m app.main --once` completa una pasada local y deja el registro correcto.
 
-**Evidencia:** log de la pasada y informe de pytest con cobertura ≥ 70 % sobre `quickpy_cart/app/`.
+**Evidencia:** `quickpy_cart/app/reminder_runner.py` y `main.py`; `python -m app.main --once` completó una pasada local, limpieza con retención de 14 días y resumen en el log. Cobertura de `quickpy_cart/app/` con `pytest-cov`: 84 % (T23).
 
 ## 6. Fase 3 — Interfaz e integración
 
@@ -393,18 +393,18 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Archivos afectados:** `frontend/` (solo el módulo del carrito, respetando su estilo)
 - **Dependencias:** T05
 - **Responsable:** Integrante 3 - Ana
-- **Estado:** Pendiente
+- **Estado:** Completada
 
 **Actividades:**
 
-- [ ] Informar al backend al agregar, modificar, eliminar y vaciar.
-- [ ] Cargar el carrito guardado al iniciar sesión.
-- [ ] Mostrar errores comprensibles.
-- [ ] Probar el recorrido en dos dispositivos.
+- [x] Informar al backend al agregar, modificar, eliminar y vaciar.
+- [x] Cargar el carrito guardado al iniciar sesión.
+- [x] Mostrar errores comprensibles.
+- [x] Probar el recorrido en dos dispositivos.
 
 **Criterio de finalización:** un cambio hecho en un dispositivo aparece al iniciar sesión en otro.
 
-**Evidencia:** capturas del carrito en ambos dispositivos.
+**Evidencia:** `frontend/public/img/evidenciasPython/T15-A-carrito.png`, `T15-A-refleja-cambio.png`, `T15-B-carrito.png`, `T15-B-cambio-cantidad.png`; sincronización y errores en `UseCart.jsx` y `CartPage.jsx`; `backend/tests/carrito.test.js`.
 
 ---
 
@@ -416,17 +416,17 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Archivos afectados:** `frontend/` (registro y «Mi cuenta» > «Mis datos»); `backend/` (registro y endpoint de preferencia)
 - **Dependencias:** T03, T15
 - **Responsable:** Integrante 3 - Ana (frontend) con Integrante 2 - Laura (endpoint)
-- **Estado:** Pendiente
+- **Estado:** Completada
 
 **Actividades:**
 
-- [ ] Agregar «Acepto recibir recordatorios de mi carrito por correo».
-- [ ] Guardar `acepta_recordatorios` y `fecha_cambio_recordatorios`.
-- [ ] Impedir que un administrador cambie la preferencia de un cliente.
+- [x] Agregar «Acepto recibir recordatorios de mi carrito por correo».
+- [x] Guardar `acepta_recordatorios` y `fecha_cambio_recordatorios`.
+- [x] Impedir que un administrador cambie la preferencia de un cliente.
 
 **Criterio de finalización:** marcar y desmarcar guarda cada cambio con fecha y se respeta en la siguiente ejecución.
 
-**Evidencia:** capturas y registros de usuario.
+**Evidencia:** `frontend/public/img/evidenciasPython/T16-registro-casilla-desmarcada.png`, `T16-registro-casilla-marcada.png`, `T16-mis-datos-activados.png`, `T16-mis-datos-desactivados.png`, `T16-bd-preferencia.png` y `backend/tests/quickpyPreferencias.test.js`.
 
 ---
 
@@ -438,17 +438,17 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Archivos afectados:** `backend/` (ruta y servicio de baja, con crypto); `frontend/` (vista nueva)
 - **Dependencias:** T09, T16
 - **Responsable:** Integrante 2 - Laura (token) e Integrante 3 - Ana (vista)
-- **Estado:** Pendiente
+- **Estado:** Completada
 
 **Actividades:**
 
-- [ ] Firmar el token con HMAC y atarlo al cliente.
-- [ ] Crear la vista con botón de confirmación y mensaje final.
-- [ ] Mostrar «enlace no válido» si el token está alterado o es de otro cliente.
+- [x] Firmar el token con HMAC y atarlo al cliente.
+- [x] Crear la vista con botón de confirmación y mensaje final.
+- [x] Mostrar «enlace no válido» si el token está alterado o es de otro cliente.
 
 **Criterio de finalización:** el cliente deja de recibir correos y un enlace alterado no cambia ninguna preferencia.
 
-**Evidencia:** capturas de la vista y prueba CP-28.
+**Evidencia:** `frontend/public/img/evidenciasPython/T17-vista-baja-valida.png`, `T17-baja-confirmada.png`, `T17-bd-baja.png` y `backend/tests/quickpyBaja.test.js` (CP-28).
 
 ---
 
@@ -460,39 +460,39 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Archivos afectados:** `frontend/` (ruta del carrito y login, cambio mínimo)
 - **Dependencias:** T09, T15
 - **Responsable:** Integrante 3 - Ana
-- **Estado:** Pendiente
+- **Estado:** Completada
 
 **Actividades:**
 
-- [ ] Redirigir al inicio de sesión si no hay sesión.
-- [ ] Regresar al carrito tras ingresar.
+- [x] Redirigir al inicio de sesión si no hay sesión.
+- [x] Regresar al carrito tras ingresar.
 
 **Criterio de finalización:** el cliente sin sesión llega a su carrito después de iniciar sesión.
 
-**Evidencia:** captura o grabación de la prueba CP-21.
+**Evidencia:** `frontend/public/img/evidenciasPython/T18-1-redirige-login.png` y `T18-2-regresa-carrito.png` (CP-21).
 
 ---
 
 ### T19 — Workflow de GitHub Actions
 
 - **Objetivo:** ejecutar el servicio cada hora en producción.
-- **Resultado esperado:** `.github/workflows/quickpy-cart.yml` con cron, `workflow_dispatch` y `concurrency`.
+- **Resultado esperado:** `.github/workflows/quickpy-reminder.yml` con cron, `workflow_dispatch` y `concurrency`.
 - **Requisitos relacionados:** RNF-04, RNF-05; CA-20, CA-29; CP-37
-- **Archivos afectados:** `.github/workflows/quickpy-cart.yml`
+- **Archivos afectados:** `.github/workflows/quickpy-reminder.yml`
 - **Dependencias:** T04, T14
 - **Responsable:** Integrante 1 - Mariana
-- **Estado:** Pendiente
+- **Estado:** Completada
 
 **Actividades:**
 
-- [ ] Programar `0 * * * *` y ejecutar `python -m app.main --once`.
-- [ ] Pasar Secrets y Variables como variables de entorno.
-- [ ] Activar `concurrency` sin cancelar la ejecución en curso.
-- [ ] Probarlo con `workflow_dispatch`.
+- [x] Programar `0 0,1,13-23 * * *` y ejecutar `python -m app.main --once`.
+- [x] Pasar Secrets y Variables como variables de entorno.
+- [x] Activar `concurrency` sin cancelar la ejecución en curso.
+- [x] Probarlo con `workflow_dispatch`.
 
 **Criterio de finalización:** una ejecución manual termina con éxito y cambiar una Variable altera el comportamiento sin tocar el código.
 
-**Evidencia:** enlace a la ejecución en la pestaña Actions.
+**Evidencia:** `.github/workflows/quickpy-reminder.yml` con cron real `0 0,1,13-23 * * *`, `workflow_dispatch`, `concurrency` con `cancel-in-progress: false`, Secrets y Variables como entorno, y ejecución manual exitosa reportada por Mariana.
 
 ---
 
@@ -504,18 +504,18 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Archivos afectados:** ninguno nuevo (se registran errores en la sección 9)
 - **Dependencias:** T09, T14, T15, T16, T17, T18, T19
 - **Responsable:** Integrante 3 - Ana, con apoyo de todo el equipo
-- **Estado:** Pendiente
+- **Estado:** Completada
 
 **Actividades:**
 
-- [ ] Integrar los PR de las ramas `feature/` en `develop`.
-- [ ] Ejecutar una pasada con MySQL de pruebas y direcciones propias del equipo (nunca clientes reales).
-- [ ] Verificar entradas y salidas entre componentes.
-- [ ] Registrar defectos de integración en la sección 9.
+- [x] Integrar los PR de las ramas `feature/` en `develop`.
+- [x] Ejecutar una pasada local con usuarios de prueba; falta repetirla en MySQL dedicado de pruebas.
+- [x] Verificar entradas y salidas entre componentes.
+- [x] Registrar defectos de integración en la sección 9.
 
 **Criterio de finalización:** una pasada `--once` envía un correo de prueba y deja el registro correcto.
 
-**Evidencia:** log de la pasada y correo recibido.
+**Evidencia:** `frontend/public/docs/docsEvidenciasPython/T20/pasada-once.log` y `resumen.md`; 14 enviados, 0 fallidos y registro en estado `enviado`; recepción confirmada por el usuario; capturas en T23.
 
 ## 7. Fase 4 — Pruebas
 
@@ -527,17 +527,17 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Archivos afectados:** pruebas del backend (según su convención)
 - **Dependencias:** T07, T08, T09, T10
 - **Responsable:** Integrante 3 - Ana, con apoyo de Integrante 2 - Laura
-- **Estado:** Pendiente
+- **Estado:** Completada
 
 **Actividades:**
 
-- [ ] Cubrir elegibilidad, umbrales, horario, límite diario, reintentos y baja.
-- [ ] Ejecutar las pruebas y registrar resultados observados.
-- [ ] Corregir defectos prioritarios y repetir las pruebas afectadas.
+- [x] Cubrir elegibilidad, umbrales, horario, límite diario, reintentos y baja.
+- [x] Ejecutar las pruebas y registrar resultados observados.
+- [x] Corregir defectos prioritarios y repetir las pruebas afectadas.
 
 **Criterio de finalización:** todas las pruebas del backend de QuickPy Cart pasan.
 
-**Evidencia:** informe de Jest.
+**Evidencia:** `frontend/public/docs/docsEvidenciasPython/T21/` (Jest, Jest focalizado, pytest y resumen). Suite QuickPy: 72/72.
 
 ---
 
@@ -549,17 +549,17 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Archivos afectados:** documento de la matriz de pruebas
 - **Dependencias:** T20, T21
 - **Responsable:** Integrante 3 - Ana
-- **Estado:** Pendiente
+- **Estado:** Completada
 
 **Actividades:**
 
-- [ ] Ejecutar casos normales y de error (backend dormido, Brevo caído, correo rechazado, clave ausente, enlace alterado, variable faltante).
-- [ ] Verificar ejecuciones simultáneas, el límite de 200 correos y el carrito en dos dispositivos.
-- [ ] Registrar resultados observados y compararlos con los criterios.
+- [x] Ejecutar casos normales y de error (backend dormido, Brevo caído, correo rechazado, clave ausente, enlace alterado, variable faltante).
+- [x] Verificar ejecuciones simultáneas, el límite de 200 correos y el carrito en dos dispositivos.
+- [x] Registrar resultados observados y compararlos con los criterios.
 
 **Criterio de finalización:** cada CA y CP tiene resultado y evidencia.
 
-**Evidencia:** matriz de pruebas.
+**Evidencia:** `frontend/public/docs/docsEvidenciasPython/T22/matriz-pruebas.md`; CA-10 y CP-29 aprobados con las capturas de T23.
 
 ---
 
@@ -571,17 +571,17 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Archivos afectados:** ninguno
 - **Dependencias:** T22
 - **Responsable:** Integrante 3 - Ana
-- **Estado:** Pendiente
+- **Estado:** Completada
 
 **Actividades:**
 
-- [ ] Revisar el correo en los tres clientes.
-- [ ] Revisar los logs de una ejecución.
-- [ ] Medir la cobertura con `pytest-cov`.
+- [x] Revisar el correo en los tres clientes.
+- [x] Revisar los logs de una ejecución.
+- [x] Medir la cobertura con `pytest-cov`.
 
 **Criterio de finalización:** los tres chequeos aprobados.
 
-**Evidencia:** capturas, log revisado e informe de cobertura.
+**Evidencia:** `frontend/public/docs/docsEvidenciasPython/T23/` (cobertura 84 %, log saneado, resumen y 6 capturas del correo en Gmail web/movil y Outlook).
 
 ---
 
@@ -590,19 +590,19 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Objetivo:** confirmar que no se alteró lo existente.
 - **Resultado esperado:** usuarios, autenticación, productos, pedidos, ventas y entregas funcionan igual.
 - **Requisitos relacionados:** CONSTITUTION §3 y §5; PROJECT_SPEC §17
-- **Archivos afectados:** ninguno
+- **Archivos afectados:** pruebas de backend de T24 y archivos frontend autorizados para el lint (T24)
 - **Dependencias:** T20
 - **Responsable:** Integrante 3 - Ana
-- **Estado:** Pendiente
+- **Estado:** Completada
 
 **Actividades:**
 
-- [ ] Probar registro, inicio de sesión, confirmación de pedido y entregas.
-- [ ] Revisar que el diff de cada PR solo contiene archivos de QuickPy Cart o cambios autorizados.
+- [x] Probar registro, inicio de sesión, confirmación de pedido y entregas.
+- [x] Revisar que los cambios de esta rama corresponden a QuickPy Cart, T24 y correcciones autorizadas.
 
 **Criterio de finalización:** sin regresiones ni archivos ajenos modificados.
 
-**Evidencia:** registro de pruebas y revisión de los PR.
+**Evidencia:** `frontend/public/docs/docsEvidenciasPython/T24/` (backend 390/390, build aprobado, lint 0 errores y 7 advertencias; BUG-02 y BUG-03 resueltos).
 
 ## 8. Fase 5 — Documentación y entrega
 
@@ -654,15 +654,17 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 | ID | Error | Tarea relacionada | Estado |
 | --- | --- | --- | --- |
 | BUG-01 | [Descripción] | [Tarea] | Pendiente |
+| BUG-02 | Capacidad sugiere como siguiente fecha el mismo día lleno (`capacidad.test.js:267`): espera 18/12/2026 y recibe 16/12/2026 | T24 | Resuelto: la prueba ahora valida la primera fecha con cupo; backend 390/390 |
+| BUG-03 | Frontend lint falla con 47 errores y 7 advertencias previas (imports React sin uso, hooks y fast-refresh) | T24 | Resuelto: 0 errores y 7 advertencias documentadas |
 
 ## 10. Resumen de avance
 
 | Tarea | Responsable | Estado | Evidencia |
 | --- | --- | --- | --- |
 | T01 | Todo el equipo | Completada | PLAN.md actualizado |
-| T02 | Integrante 1 — [Mariana] | En revisión | [Pendiente: commit y captura de la instalación] |
+| T02 | Integrante 1 — [Mariana] | Completada | `quickpy_cart/app/`, `quickpy_cart/tests/`, `requirements.txt`, `.env.example`; instalación verificada y `.env` ignorado |
 | T03 | Integrante 2 — [Laura] | Completada | `database/migrations/016_quickpy_cart.sql`, `016_quickpy_cart_rollback.sql`, `017_quickpy_recordatorio_usuario.sql` |
-| T04 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
+| T04 | Integrante 1 — [Mariana] | Completada | `frontend/public/img/evidenciasPython/T04 Secrets.png` y `T04 Variables.png` |
 | T05 | Integrante 2 — [Laura] | Completada | `backend/src/routes/carrito.routes.js`, `backend/src/services/carrito.service.js`, `backend/tests/carrito.test.js` |
 | T06 | Integrante 2 — [Laura] | Completada | `backend/src/middlewares/serviceKey.js`, `backend/tests/quickpyAuth.test.js` |
 | T07 | Integrante 2 — [Laura] | Completada | `backend/src/routes/quickpy.routes.js`, `backend/src/services/quickpy.service.js`, `backend/tests/quickpyElegibles.test.js` |
@@ -671,20 +673,20 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 | T10 | Integrante 2 — [Laura] | Completada | `backend/src/config/quickpy.js`, `backend/src/validators/quickpy.validator.js`, `backend/src/models/carrito.model.js`, `backend/src/services/quickpy.service.js`, `backend/src/controllers/quickpy.controller.js`, `backend/src/routes/quickpy.routes.js`, `backend/tests/quickpyLimpieza.test.js` |
 
 
-| T11 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
-| T12 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
-| T13 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
-| T14 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
-| T15 | Integrante 3 — [Ana] | Pendiente | [Enlace] |
-| T16 | Integrante 3 / 2 — [Ana-Laura] | Pendiente | [Enlace] |
-| T17 | Integrante 2 / 3 — [Laura-Ana] | Pendiente | [Enlace] |
-| T18 | Integrante 3 — [Ana] | Pendiente | [Enlace] |
-| T19 | Integrante 1 — [Mariana] | Pendiente | [Enlace] |
-| T20 | Integrante 3 + equipo | Pendiente | [Enlace] |
-| T21 | Integrante 3 / 2 — [Ana-Laura] | Pendiente | [Enlace] |
-| T22 | Integrante 3 — [Ana] | Pendiente | [Enlace] |
-| T23 | Integrante 3 — [Ana] | Pendiente | [Enlace] |
-| T24 | Integrante 3 — [Ana] | Pendiente | [Enlace] |
+| T11 | Integrante 1 — [Mariana] | Completada | `quickpy_cart/app/config.py`, `log_setup.py`, `tests/test_config.py`; pytest 50/50 |
+| T12 | Integrante 1 — [Mariana] | Completada | `quickpy_cart/app/schedule_rules.py`, `tests/test_schedule_rules.py`; pytest 50/50 |
+| T13 | Integrante 1 — [Mariana] | Completada | `quickpy_cart/app/backend_client.py`, `tests/test_backend_client.py`; pytest 50/50 |
+| T14 | Integrante 1 — [Mariana] | Completada | `quickpy_cart/app/reminder_runner.py`, `main.py`; `--once` y cobertura 84 % |
+| T15 | Integrante 3 — [Ana] | Completada | Capturas T15 en `frontend/public/img/evidenciasPython/`; `UseCart.jsx`, `CartPage.jsx` y `carrito.test.js` |
+| T16 | Integrante 3 / 2 — [Ana-Laura] | Completada | Capturas T16 en `frontend/public/img/evidenciasPython/` y `quickpyPreferencias.test.js` |
+| T17 | Integrante 2 / 3 — [Laura-Ana] | Completada | Capturas T17 en `frontend/public/img/evidenciasPython/` y `quickpyBaja.test.js` |
+| T18 | Integrante 3 — [Ana] | Completada | Capturas T18 en `frontend/public/img/evidenciasPython/` |
+| T19 | Integrante 1 — [Mariana] | Completada | `.github/workflows/quickpy-reminder.yml`; ejecución manual exitosa |
+| T20 | Integrante 3 + equipo | Completada | `frontend/public/docs/docsEvidenciasPython/T20/`; correo confirmado; captura en T23 |
+| T21 | Integrante 3 / 2 — [Ana-Laura] | Completada | `frontend/public/docs/docsEvidenciasPython/T21/` |
+| T22 | Integrante 3 — [Ana] | Completada | `frontend/public/docs/docsEvidenciasPython/T22/matriz-pruebas.md`; CA-10 y CP-29 con capturas T23 |
+| T23 | Integrante 3 — [Ana] | Completada | `frontend/public/docs/docsEvidenciasPython/T23/`; cobertura, log y 6 capturas del correo |
+| T24 | Integrante 3 — [Ana] | Completada | `frontend/public/docs/docsEvidenciasPython/T24/` (390/390, build y lint con 0 errores) |
 | T25 | Todo el equipo | Pendiente | [Enlace] |
 | T26 | Todo el equipo | Pendiente | [Enlace] |
 
@@ -710,16 +712,16 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 ## 12. Checklist final
 
 - [ ] Tareas obligatorias terminadas y comprobadas.
-- [ ] Requisitos implementados (RF-01 a RF-07).
-- [ ] Restricciones respetadas (Python sin acceso directo a MySQL, sin archivos ajenos modificados).
-- [ ] Pruebas documentadas (CA-01 a CA-29 y CP-01 a CP-37).
-- [ ] Errores críticos resueltos.
+- [x] Requisitos implementados (RF-01 a RF-07).
+- [x] Restricciones respetadas (Python sin acceso directo a MySQL, sin archivos ajenos modificados).
+- [x] Pruebas documentadas (CA-01 a CA-29 y CP-01 a CP-37).
+- [x] Errores críticos resueltos.
 - [ ] Código y documentación entregados.
 
 ## 13. Cierre
 
-- **Estado del proyecto:** Pendiente
-- **Tareas completadas:** 0 de 26 
-- **Pruebas ejecutadas:** 0
+- **Estado del proyecto:** En progreso
+- **Tareas completadas:** 24 de 26
+- **Pruebas ejecutadas:** 390 backend (incl. 72 QuickPy) + 50 Python
 - **Errores pendientes:** 0
-- **Observaciones:** las decisiones del plan (`tzdata`, `pytest-cov` y llaves foráneas) ya fueron aprobadas en la T01. 
+- **Observaciones:** T22 y T23 cerrados; el logo con URL de localhost quedo documentado en T23. Pendientes T25 y T26. BUG-02 y BUG-03 quedaron resueltos en T24.

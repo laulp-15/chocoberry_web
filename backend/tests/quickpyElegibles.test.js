@@ -620,4 +620,60 @@ describe('QuickPy - carritos elegibles', () => {
       ),
     });
   });
+
+  it('permite el correo nuevo tras un rechazo permanente del correo anterior (RN-13)', async () => {
+    const { cliente, carritoId } = await crearCarritoConProducto({
+      sufijo: '82',
+      horas: 3,
+    });
+    await crearRecordatorio({
+      carritoId,
+      idUsuario: cliente.id,
+      correo: cliente.correo,
+      numero: 1,
+      estado: 'fallido',
+      intentos: 3,
+      fechaModificacion: haceHoras(200),
+      motivo: 'rechazo permanente',
+      fechaEnvio: haceHoras(199),
+    });
+
+    const antes = await consultarElegibles();
+    expect(idsElegibles(antes)).not.toContain(carritoId);
+
+    const correoNuevo = `quickpy.${s}.82.nuevo@chocoberry.com`;
+    await query('UPDATE usuario SET correo = ? WHERE id = ?', [
+      correoNuevo,
+      cliente.id,
+    ]);
+
+    const despues = await consultarElegibles();
+    const item = despues.body.data.find(
+      (carrito) => carrito.id_carrito === carritoId
+    );
+
+    expect(item).toBeDefined();
+    expect(item.numero_recordatorio).toBe(1);
+  });
+
+  it('no vuelve a ser elegible después de tres recordatorios enviados (CP-14)', async () => {
+    const { carritoId, fecha } = await crearCarritoConProducto({
+      sufijo: '92',
+      horas: 24 * 11,
+    });
+
+    for (const numero of [1, 2, 3]) {
+      await crearRecordatorio({
+        carritoId,
+        numero,
+        estado: 'enviado',
+        intentos: 1,
+        fechaModificacion: fecha,
+        fechaEnvio: haceHoras(24 * 10 - numero),
+      });
+    }
+
+    const respuesta = await consultarElegibles();
+    expect(idsElegibles(respuesta)).not.toContain(carritoId);
+  });
 });

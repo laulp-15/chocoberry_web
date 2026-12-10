@@ -1,0 +1,22 @@
+Log revisado - T23
+Motivo: verificar que no contiene correos, nombres, direcciones ni telefonos.
+Solo se conservan IDs internos de carrito y estados.
+
+2026-12-10 05:54:35 | INFO | Recordatorio 2 enviado para carrito 23.
+2026-12-10 05:54:38 | INFO | Recordatorio 2 enviado para carrito 24.
+2026-12-10 05:54:40 | INFO | Recordatorio 3 enviado para carrito 25.
+2026-12-10 05:54:43 | INFO | Recordatorio 2 enviado para carrito 30.
+2026-12-10 05:54:46 | INFO | Recordatorio 2 enviado para carrito 32.
+2026-12-10 05:54:49 | INFO | Recordatorio 2 enviado para carrito 33.
+2026-12-10 05:54:52 | INFO | Recordatorio 3 enviado para carrito 34.
+2026-12-10 05:54:55 | INFO | Recordatorio 3 enviado para carrito 35.
+2026-12-10 05:54:58 | INFO | Recordatorio 3 enviado para carrito 36.
+2026-12-10 05:55:00 | INFO | Recordatorio 3 enviado para carrito 37.
+2026-12-10 05:55:03 | INFO | Recordatorio 3 enviado para carrito 38.
+2026-12-10 05:55:06 | INFO | Recordatorio 3 enviado para carrito 39.
+2026-12-10 05:55:08 | INFO | Recordatorio 3 enviado para carrito 40.
+2026-12-10 05:55:11 | INFO | Recordatorio 1 enviado para carrito 785.
+2026-12-10 05:55:11 | INFO | Resumen de la pasada: 14 enviado(s), 0 fallido(s), 0 omitido(s), 0 carrito(s) eliminado(s).
+2026-12-10 05:55:11 | INFO | Total de recordatorios procesados: 14
+
+Resultado: sin datos personales. Aprobado.

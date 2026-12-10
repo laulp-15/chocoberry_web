@@ -1,5 +1,4 @@
 // src/features/catalog/components/SearchBar.jsx
-import React from "react";
 import { OutlinedInput, InputAdornment, IconButton } from "@mui/material";
 import "./SearchBar.css";
 

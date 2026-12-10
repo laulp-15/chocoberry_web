@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { useTheme } from "../../../shared/context/ThemeContext";
+import { useTheme } from "../../../shared/context/themeContext";
 import "./AuthLayout.css";
 
 // Textos por defecto del panel visual. Cada página puede sobreescribirlos.

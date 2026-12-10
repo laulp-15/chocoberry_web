@@ -1,5 +1,4 @@
 // src/features/profile/components/UserAddresses.jsx
-import React from 'react';
 import { useOutletContext } from 'react-router-dom';
 
 export default function UserAddresses() {

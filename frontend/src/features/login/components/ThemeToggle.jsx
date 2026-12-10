@@ -1,5 +1,4 @@
 // src/features/login/components/ThemeToggle.jsx
-import React from "react";
 import "./ThemeToggle.css";
 
 /**

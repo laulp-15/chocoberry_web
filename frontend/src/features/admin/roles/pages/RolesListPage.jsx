@@ -3,7 +3,7 @@ import { useState } from "react";
 import DataTable from "../../../../shared/components/DataTable";
 import ConfirmModal from "../../../../shared/components/ConfirmModal";
 import OrderNotification from "../../orders/components/OrderNotification";
-import { useRolesContext } from "../context/RolesContext";
+import { useRolesContext } from "../context/rolesContext";
 import { getRoleIcon } from "../data/Permissions";
 import RoleDetailModal from "../components/RoleDetailModal";
 import RoleFormModal from "../components/RoleFormModal";

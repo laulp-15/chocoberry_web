@@ -15,18 +15,17 @@ import { useEffect, useRef, useState } from "react";
  */
 export default function useScrollReveal(threshold = 0.15) {
   const ref = useRef(null);
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(
+    () => !("IntersectionObserver" in window)
+  );
 
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
 
-    // Si el navegador no soporta IntersectionObserver, mostramos todo directo
-    // para no dejar contenido oculto por error.
-    if (!("IntersectionObserver" in window)) {
-      setVisible(true);
-      return;
-    }
+    // Si el navegador no soporta IntersectionObserver, el estado inicial ya
+    // deja el contenido visible.
+    if (!("IntersectionObserver" in window)) return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {

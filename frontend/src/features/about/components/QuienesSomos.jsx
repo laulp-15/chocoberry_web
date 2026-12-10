@@ -1,5 +1,4 @@
 // src/features/about/components/QuienesSomos.jsx
-import React from "react";
 import useScrollReveal from "../hooks/useScrollReveal";
 import "./QuienesSomos.css";
 
