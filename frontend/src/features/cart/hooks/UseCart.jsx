@@ -1,5 +1,21 @@
-// src/features/cart/hooks/useCart.jsx
-import { createContext, useContext, useState, useMemo, useCallback, useEffect } from "react";
+
+import {
+  createContext,
+  useContext,
+  useState,
+  useMemo,
+  useCallback,
+  useEffect,
+  useRef,
+} from "react";
+
+import { useAuth } from "../../login/hooks/useAuth";
+
+import {
+  obtenerCarrito,
+  guardarCarrito,
+} from "../services/cartService";
+
 import {
   MAX_CART_UNITS,
   normalizarCantidad,
@@ -8,15 +24,24 @@ import {
 
 const CartContext = createContext(null);
 
-// El carrito vive en localStorage para sobrevivir al login, a las recargas y
-// al cierre del navegador hasta que el usuario lo vacíe.
 const CART_STORAGE_KEY = "cb_cart_items";
 
-function leerCarritoGuardado() {
+// Obtiene una clave diferente para cada usuario.
+function obtenerClaveCarrito(user) {
+  return user?.id != null
+    ? `${CART_STORAGE_KEY}_user_${user.id}`
+    : CART_STORAGE_KEY;
+}
+
+// Lee el carrito guardado en el navegador.
+function leerCarritoGuardado(storageKey) {
   try {
-    const raw = localStorage.getItem(CART_STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey);
+
     if (!raw) return [];
+
     const parsed = JSON.parse(raw);
+
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
@@ -24,47 +49,237 @@ function leerCarritoGuardado() {
 }
 
 export function CartProvider({ children }) {
-  const [items, setItems] = useState(leerCarritoGuardado);
+  const { user, isInitializing } = useAuth();
 
+  const storageKey = obtenerClaveCarrito(user);
+
+  const [cartState, setCartState] = useState(() => ({
+    storageKey,
+    items: leerCarritoGuardado(storageKey),
+  }));
+
+  const [serverLoadState, setServerLoadState] = useState({
+    storageKey: null,
+    status: "idle",
+    error: "",
+  });
+
+  const [serverSyncState, setServerSyncState] = useState({
+    storageKey: null,
+    status: "idle",
+    error: "",
+  });
+
+  const hasSession = Boolean(user?.id) && !isInitializing;
+  const effectiveLoadState = hasSession
+    ? serverLoadState.storageKey === storageKey
+      ? serverLoadState
+      : { storageKey, status: "loading", error: "" }
+    : { storageKey, status: "idle", error: "" };
+  const effectiveSyncState = hasSession
+    ? serverSyncState.storageKey === storageKey
+      ? serverSyncState
+      : { storageKey, status: "idle", error: "" }
+    : { storageKey, status: "idle", error: "" };
+
+  // Referencia a la cuenta actualmente activa.
+  const activeStorageKeyRef = useRef(storageKey);
   useEffect(() => {
-    try {
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
-    } catch {
-      // Sin almacenamiento disponible: el carrito vive solo en memoria.
-    }
-  }, [items]);
+    activeStorageKeyRef.current = storageKey;
+  }, [storageKey]);
 
-  // Añadir item al carrito (disponible con o sin sesión iniciada).
+  // Cola para mantener el orden de las solicitudes al servidor.
+  const syncQueueRef = useRef(Promise.resolve());
+
+  // Muestra los productos correspondientes al usuario actual.
+  const items =
+    cartState.storageKey === storageKey
+      ? cartState.items
+      : leerCarritoGuardado(storageKey);
+
+  // Actualiza el carrito de la cuenta actual.
+  const setItems = useCallback(
+    (actualizar) => {
+      setCartState((prev) => {
+        const actuales =
+          prev.storageKey === storageKey
+            ? prev.items
+            : leerCarritoGuardado(storageKey);
+
+        const nuevos =
+          typeof actualizar === "function"
+            ? actualizar(actuales)
+            : actualizar;
+
+        return {
+          storageKey,
+          items: nuevos,
+        };
+      });
+    },
+    [storageKey]
+  );
+
+  // El carrito mostrado siempre corresponde a la cuenta activa (storageKey).
+
+  // Guarda los cambios en el almacenamiento local.
+  useEffect(() => {
+    if (cartState.storageKey !== storageKey) return;
+
+    try {
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify(cartState.items)
+      );
+    } catch {
+      // El carrito permanece en memoria si localStorage falla.
+    }
+  }, [cartState, storageKey]);
+
+  // Carga el carrito desde el backend al iniciar sesión.
+  useEffect(() => {
+    if (!user?.id || isInitializing) return;
+
+    let activo = true;
+
+    obtenerCarrito()
+      .then((carritoServidor) => {
+        if (!activo) return;
+
+        setCartState({
+          storageKey,
+          items: carritoServidor,
+        });
+
+        setServerLoadState({
+          storageKey,
+          status: "loaded",
+          error: "",
+        });
+      })
+      .catch((error) => {
+        if (!activo) return;
+
+        setServerLoadState({
+          storageKey,
+          status: "error",
+          error:
+            error?.message ||
+            "No se pudo cargar el carrito del servidor.",
+        });
+      });
+
+    return () => {
+      activo = false;
+    };
+  }, [user?.id, isInitializing, storageKey]);
+
+  // Sincroniza los cambios del carrito con el backend.
+  useEffect(() => {
+    // No sincronizar si no hay usuario autenticado.
+    if (!user?.id || isInitializing) return;
+
+    // Esperar a que termine la carga inicial del servidor.
+    if (
+      serverLoadState.storageKey !== storageKey ||
+      serverLoadState.status !== "loaded"
+    ) {
+      return;
+    }
+
+    // Evitar enviar el carrito de otra cuenta.
+    const itemsParaGuardar = items;
+
+    // Esperar un poco para agrupar cambios rápidos.
+    const timeout = setTimeout(() => {
+      if (activeStorageKeyRef.current !== storageKey) return;
+
+      setServerSyncState({
+        storageKey,
+        status: "syncing",
+        error: "",
+      });
+
+      syncQueueRef.current = syncQueueRef.current
+        .catch(() => undefined)
+        .then(async () => {
+          // Comprobar nuevamente que siga activa la misma cuenta.
+          if (activeStorageKeyRef.current !== storageKey) return;
+
+          await guardarCarrito(itemsParaGuardar);
+
+          if (activeStorageKeyRef.current === storageKey) {
+            setServerSyncState({
+              storageKey,
+              status: "synced",
+              error: "",
+            });
+          }
+        })
+        .catch((error) => {
+          if (activeStorageKeyRef.current !== storageKey) return;
+
+          setServerSyncState({
+            storageKey,
+            status: "error",
+            error:
+              error?.message ||
+              "No se pudo sincronizar el carrito.",
+          });
+        });
+    }, 500);
+
+    return () => clearTimeout(timeout);
+  }, [
+    items,
+    user?.id,
+    isInitializing,
+    storageKey,
+    serverLoadState.storageKey,
+    serverLoadState.status,
+  ]);
+
+  // Agregar productos.
   const addItem = useCallback(
     (item) => {
-      // El pedido de la tienda no puede superar 20 unidades en total.
       const remaining = MAX_CART_UNITS - totalUnidades(items);
+
       if (remaining <= 0) {
         return { merged: false, limitReached: true };
       }
 
-      // Se añaden las unidades elegidas, recortadas al cupo disponible.
       const requested = normalizarCantidad(item.units ?? 1);
       const unitsToAdd = Math.min(requested, remaining);
 
       const existing = items.find(
-        (it) => it.productId === item.productId && it.quantity === item.quantity && it.color === item.color
+        (it) =>
+          it.productId === item.productId &&
+          it.quantity === item.quantity &&
+          it.presentationId === item.presentationId &&
+          it.colorId === item.colorId
       );
 
       if (existing) {
-        setItems(
-          items.map((it) =>
+        setItems((prev) =>
+          prev.map((it) =>
             it.cartItemId === existing.cartItemId
               ? { ...it, units: it.units + unitsToAdd }
               : it
           )
         );
-        return { merged: true, addedUnits: unitsToAdd };
+
+        return {
+          merged: true,
+          addedUnits: unitsToAdd,
+        };
       }
 
-      const cartItemId = `${item.productId}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      setItems([
-        ...items,
+      const cartItemId = `${item.productId}-${Date.now()}-${Math.random()
+        .toString(36)
+        .slice(2, 7)}`;
+
+      setItems((prev) => [
+        ...prev,
         {
           cartItemId,
           letrasFresas: "",
@@ -73,36 +288,64 @@ export function CartProvider({ children }) {
           units: unitsToAdd,
         },
       ]);
-      return { merged: false, addedUnits: unitsToAdd };
+
+      return {
+        merged: false,
+        addedUnits: unitsToAdd,
+      };
     },
-    [items]
+    [items, setItems]
   );
 
-  const removeItem = useCallback((cartItemId) => {
-    setItems((prev) => prev.filter((it) => it.cartItemId !== cartItemId));
-  }, []);
+  // Eliminar productos.
+  const removeItem = useCallback(
+    (cartItemId) => {
+      setItems((prev) =>
+        prev.filter((it) => it.cartItemId !== cartItemId)
+      );
+    },
+    [setItems]
+  );
 
+  // Vaciar carrito.
   const clearCart = useCallback(() => {
     setItems([]);
-  }, []);
+  }, [setItems]);
 
-  // `nextUnits` es la cantidad absoluta escrita o calculada por el stepper.
-  // Se normaliza a un entero >= 1; el tope de 20 se valida sobre el total del
-  // carrito para poder mostrar el aviso al usuario.
-  const updateUnits = useCallback((cartItemId, nextUnits) => {
-    const unidades = normalizarCantidad(nextUnits);
-    setItems((prev) =>
-      prev.map((it) =>
-        it.cartItemId === cartItemId ? { ...it, units: unidades } : it
-      )
-    );
-  }, []);
+  // Actualizar unidades.
+  const updateUnits = useCallback(
+    (cartItemId, nextUnits) => {
+      const unidades = normalizarCantidad(nextUnits);
 
-  const updateField = useCallback((cartItemId, field, value) => {
-    setItems((prev) =>
-      prev.map((it) => (it.cartItemId === cartItemId ? { ...it, [field]: value } : it))
-    );
-  }, []);
+      setItems((prev) =>
+        prev.map((it) =>
+          it.cartItemId === cartItemId
+            ? { ...it, units: unidades }
+            : it
+        )
+      );
+    },
+    [setItems]
+  );
+
+  // Actualizar personalización.
+  const updateField = useCallback(
+    (cartItemId, field, value) => {
+      setItems((prev) =>
+        prev.map((it) =>
+          it.cartItemId === cartItemId
+            ? { ...it, [field]: value }
+            : it
+        )
+      );
+    },
+    [setItems]
+  );
+
+  const cartSyncError =
+    effectiveLoadState.status === "error"
+      ? effectiveLoadState.error
+      : effectiveSyncState.error;
 
   const value = useMemo(
     () => ({
@@ -112,17 +355,43 @@ export function CartProvider({ children }) {
       updateUnits,
       updateField,
       clearCart,
+
+      isLoadingServerCart: effectiveLoadState.status === "loading",
+
+      cartSyncStatus:
+        effectiveLoadState.status === "loading"
+          ? "loading"
+          : effectiveSyncState.status,
+
+      cartSyncError,
     }),
-    [items, addItem, removeItem, updateUnits, updateField, clearCart]
+    [
+      items,
+      addItem,
+      removeItem,
+      updateUnits,
+      updateField,
+      clearCart,
+      effectiveLoadState.status,
+      effectiveSyncState.status,
+      cartSyncError,
+    ]
   );
 
-  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+  return (
+    <CartContext.Provider value={value}>
+      {children}
+    </CartContext.Provider>
+  );
 }
 
-// El hook se exporta junto al provider porque comparten el mismo contexto.
 // eslint-disable-next-line react-refresh/only-export-components
 export function useCart() {
   const ctx = useContext(CartContext);
-  if (!ctx) throw new Error("useCart debe usarse dentro de <CartProvider>");
+
+  if (!ctx) {
+    throw new Error("useCart debe usarse dentro de <CartProvider>");
+  }
+
   return ctx;
 }

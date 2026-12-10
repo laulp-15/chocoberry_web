@@ -15,6 +15,7 @@ import LoginPage from "../features/login/pages/LoginPage";
 import RegisterPage from "../features/login/pages/RegisterPage";
 import ForgotPasswordPage from "../features/login/pages/ForgotPasswordPage";
 import ResetPasswordPage from "../features/login/pages/ResetPasswordPage";
+import UnsubscribePage from "../features/reminders/pages/UnsubscribePage";
 import RequireAuth from "../shared/components/RequireAuth";
 import { RequirePanelAccess } from "../shared/components/RequirePermission";
 
@@ -31,7 +32,14 @@ export default function AppRoutes() {
           <Route path="/home" element={<Home />} />
           <Route path="/productos" element={<ProductCatalog />} />
           <Route path="/productos/:id" element={<ProductDetail />} />
-          <Route path="/carrito" element={<CartPage />} />
+          <Route
+            path="/carrito"
+            element={
+              <RequireAuth>
+                <CartPage />
+              </RequireAuth>
+            }
+          />
           <Route
             path="/carrito/pago"
             element={
@@ -60,7 +68,8 @@ export default function AppRoutes() {
         <Route path="/recuperar-contrasena" element={<ForgotPasswordPage />} />
         <Route path="/restablecer-contrasena" element={<ResetPasswordPage />} />
         <Route path="/establecer-contrasena" element={<ResetPasswordPage />} />
-        
+        <Route path="/recordatorios/baja" element={<UnsubscribePage />} />
+
         {/* Panel de administración: requiere al menos un módulo visible */}
         <Route
           path="/admin/*"

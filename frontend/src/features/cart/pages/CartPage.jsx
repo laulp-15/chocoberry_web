@@ -18,12 +18,23 @@ export default function CartPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
-  const { items, removeItem, updateUnits, updateField, clearCart } = useCart();
+  const {
+    items,
+    removeItem,
+    updateUnits,
+    updateField,
+    clearCart,
+    isLoadingServerCart,
+    cartSyncError,
+  } = useCart();
   const [clearModalOpen, setClearModalOpen] = useState(false);
   const [loginAlertOpen, setLoginAlertOpen] = useState(false);
+  const [dismissedSyncError, setDismissedSyncError] = useState("");
   const [mergedNotificationOpen, setMergedNotificationOpen] = useState(
     () => Boolean(location.state?.merged)
   );
+
+  const syncErrorOpen = Boolean(cartSyncError) && dismissedSyncError !== cartSyncError;
 
   useEffect(() => {
     if (!location.state?.merged) return;
@@ -78,7 +89,13 @@ export default function CartPage() {
           </header>
         )}
 
-        {cantidadProductos === 0 ? (
+        {isLoadingServerCart ? (
+          <div className="cart-empty" role="status" aria-live="polite">
+            <i className="fa-solid fa-spinner fa-spin" />
+            <h2>Cargando tu carrito</h2>
+            <p>Estamos recuperando tus productos guardados.</p>
+          </div>
+        ) : cantidadProductos === 0 ? (
           <div className="cart-empty">
             <i className="fa-solid fa-cart-plus" />
 
@@ -170,6 +187,13 @@ export default function CartPage() {
         onClose={() => setLoginAlertOpen(false)}
         variant="warning"
         message="Debes iniciar sesión o registrarte para continuar con tu pedido. Redirigiendo..."
+      />
+
+      <CartNotification
+        open={syncErrorOpen}
+        onClose={() => setDismissedSyncError(cartSyncError)}
+        variant="warning"
+        message={cartSyncError || "No se pudo sincronizar tu carrito. Inténtalo de nuevo."}
       />
     </div>
   );

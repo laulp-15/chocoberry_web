@@ -118,6 +118,14 @@ export function AuthProvider({ children }) {
     return sesion;
   }
 
+  async function updateReminderPreference(aceptaRecordatorios) {
+    const sesion = await authService.updateReminderPreference(
+      aceptaRecordatorios
+    );
+    setUser(refreshSessionUser(sesion));
+    return sesion;
+  }
+
   const value = {
     user,
     isAuthenticated: !!user,
@@ -133,6 +141,7 @@ export function AuthProvider({ children }) {
     changePassword,
     logout,
     updateUser,
+    updateReminderPreference,
   };
 
   return (

@@ -55,12 +55,15 @@ function validateProfileField(field, value) {
 
 const PersonalInfo = () => {
   const { theme } = useAuthTheme();
-  const { user, updateUser } = useAuth();
+  const { user, updateUser, updateReminderPreference } = useAuth();
   const isDark = theme === 'dark';
 
   const [editingSection, setEditingSection] = useState(null);
   const [profileErrors, setProfileErrors] = useState({});
   const [profileMessage, setProfileMessage] = useState(null);
+
+  const [remindersSaving, setRemindersSaving] = useState(false);
+  const [remindersMessage, setRemindersMessage] = useState(null);
 
   const [userInfo, setUserInfo] = useState({
     id: '',
@@ -111,6 +114,8 @@ const PersonalInfo = () => {
     error: '#e63946',
     success: '#2a9d8f',
   };
+
+  const remindersEnabled = Boolean(user?.aceptaRecordatorios);
 
   const handleChange = (name, value) => {
     setUserInfo((prev) => ({ ...prev, [name]: value }));
@@ -217,6 +222,33 @@ const PersonalInfo = () => {
   const handleFormSubmit = (e) => {
     e.preventDefault();
     if (editingSection) handleSubmit();
+  };
+
+  const handleRemindersToggle = async () => {
+    if (remindersSaving) return;
+
+    const next = !remindersEnabled;
+    setRemindersSaving(true);
+    setRemindersMessage(null);
+
+    try {
+      await updateReminderPreference(next);
+      setRemindersMessage({
+        type: 'success',
+        text: next
+          ? 'Recordatorios activados. Te avisaremos si dejas productos en tu carrito.'
+          : 'Recordatorios desactivados. Ya no recibirás estos correos.',
+      });
+    } catch (error) {
+      setRemindersMessage({
+        type: 'error',
+        text:
+          error.message ||
+          'No se pudo actualizar la preferencia de recordatorios.',
+      });
+    } finally {
+      setRemindersSaving(false);
+    }
   };
 
   const cancelEdit = () => {
@@ -534,6 +566,137 @@ const PersonalInfo = () => {
           'Editar',
           profileMessage
         )}
+
+        {/* Sección 4: Recordatorios */}
+        <div
+          style={{
+            border: `1px solid ${colors.borderSubtle}`,
+            borderRadius: '12px',
+            background: colors.cardBg,
+            overflow: 'hidden',
+            marginBottom: '20px',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              padding: '16px 20px',
+              background: isDark ? '#1a1215' : '#fafafa',
+              borderBottom: `1px solid ${colors.borderSubtle}`,
+            }}
+          >
+            <i
+              className="fa-solid fa-bell"
+              style={{ fontSize: '20px' }}
+              aria-hidden="true"
+            />
+            <h3
+              style={{
+                margin: 0,
+                color: colors.primary,
+                fontSize: '18px',
+                fontWeight: '700',
+              }}
+            >
+              Recordatorios
+            </h3>
+          </div>
+          <div style={{ padding: '20px' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '16px',
+              }}
+            >
+              <div style={{ color: colors.text, fontSize: '15px' }}>
+                <p style={{ margin: 0, fontWeight: '500' }}>
+                  Correos de recordatorio del carrito
+                </p>
+                <p style={{ margin: '4px 0 0', color: colors.textMuted }}>
+                  {remindersEnabled
+                    ? 'Activados: te avisaremos si dejas productos sin terminar.'
+                    : 'Desactivados: no recibirás estos recordatorios.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={remindersEnabled}
+                aria-label="Recibir recordatorios por correo"
+                onClick={handleRemindersToggle}
+                disabled={remindersSaving}
+                style={{
+                  position: 'relative',
+                  width: '52px',
+                  height: '28px',
+                  borderRadius: '999px',
+                  border: 'none',
+                  flexShrink: 0,
+                  cursor: remindersSaving ? 'wait' : 'pointer',
+                  background: remindersEnabled
+                    ? colors.primary
+                    : isDark
+                      ? '#4a3a3e'
+                      : '#d6c7ca',
+                  opacity: remindersSaving ? 0.7 : 1,
+                  transition: 'background 0.2s ease',
+                }}
+              >
+                <span
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    top: '3px',
+                    left: remindersEnabled ? '27px' : '3px',
+                    width: '22px',
+                    height: '22px',
+                    borderRadius: '50%',
+                    background: '#ffffff',
+                    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.3)',
+                    transition: 'left 0.2s ease',
+                  }}
+                />
+              </button>
+            </div>
+            {remindersMessage && (
+              <div
+                role="status"
+                style={{
+                  marginTop: '16px',
+                  padding: '10px 14px',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  fontWeight: '500',
+                  background:
+                    remindersMessage.type === 'error'
+                      ? isDark
+                        ? '#3a1a1a'
+                        : '#ffe8e8'
+                      : isDark
+                        ? '#12301b'
+                        : '#e5f5e8',
+                  border: `1px solid ${
+                    remindersMessage.type === 'error'
+                      ? colors.error
+                      : colors.success
+                  }`,
+                  color:
+                    remindersMessage.type === 'error'
+                      ? colors.error
+                      : isDark
+                        ? '#51cf66'
+                        : '#27823a',
+                }}
+              >
+                {remindersMessage.text}
+              </div>
+            )}
+          </div>
+        </div>
 
         {/* Consejo */}
         <div style={{ marginTop: '30px', padding: '20px', backgroundColor: colors.tipBg, borderRadius: '12px', border: `1px dashed ${colors.tipBorder}`, transition: 'background 0.3s ease, border-color 0.3s ease' }}>
