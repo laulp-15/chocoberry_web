@@ -614,17 +614,17 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Archivos afectados:** README.md, manual técnico
 - **Dependencias:** T22
 - **Responsable:** Todo el equipo
-- **Estado:** Pendiente
+- **Estado:** Completada
 
 **Actividades:**
 
-- [ ] Documentar instalación y ejecución (`--once` y `--scheduled`).
-- [ ] Explicar funcionalidades, variables y workflow.
-- [ ] Registrar limitaciones y errores conocidos (cron de GitHub que se desactiva tras 60 días sin actividad; rebotes asíncronos del proveedor de correo fuera del alcance de la clasificación de rechazos).
+- [x] Documentar instalación y ejecución (`--once` y `--scheduled`).
+- [x] Explicar funcionalidades, variables y workflow.
+- [x] Registrar limitaciones y errores conocidos (cron de GitHub que se desactiva tras 60 días sin actividad; rebotes asíncronos del proveedor de correo fuera del alcance de la clasificación de rechazos).
 
 **Criterio de finalización:** una persona ajena al equipo puede ejecutar el servicio siguiendo el README.
 
-**Evidencia:** commit con la documentación.
+**Evidencia:** `README.md` raíz y `quickpy_cart/README.md`; `.gitignore` actualizado y `desktop.ini` eliminado del repositorio.
 
 ---
 
@@ -687,7 +687,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 | T22 | Integrante 3 — [Ana] | Completada | `frontend/public/docs/docsEvidenciasPython/T22/matriz-pruebas.md`; CA-10 y CP-29 con capturas T23 |
 | T23 | Integrante 3 — [Ana] | Completada | `frontend/public/docs/docsEvidenciasPython/T23/`; cobertura, log y 6 capturas del correo |
 | T24 | Integrante 3 — [Ana] | Completada | `frontend/public/docs/docsEvidenciasPython/T24/` (390/390, build y lint con 0 errores) |
-| T25 | Todo el equipo | Pendiente | [Enlace] |
+| T25 | Todo el equipo | Completada | `README.md` raíz, `quickpy_cart/README.md` y limpieza de `desktop.ini` |
 | T26 | Todo el equipo | Pendiente | [Enlace] |
 
 ## 11. Trazabilidad de requisitos
@@ -721,7 +721,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 ## 13. Cierre
 
 - **Estado del proyecto:** En progreso
-- **Tareas completadas:** 24 de 26
+- **Tareas completadas:** 25 de 26
 - **Pruebas ejecutadas:** 390 backend (incl. 72 QuickPy) + 50 Python
 - **Errores pendientes:** 0
-- **Observaciones:** T22 y T23 cerrados; el logo con URL de localhost quedo documentado en T23. Pendientes T25 y T26. BUG-02 y BUG-03 quedaron resueltos en T24.
+- **Observaciones:** T22, T23 y T25 cerrados; el logo con URL de localhost quedo documentado en T23. Pendiente T26. BUG-02 y BUG-03 quedaron resueltos en T24.
