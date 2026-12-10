@@ -394,7 +394,7 @@ chocoberry/
 - [x] Cambios de `CONSTITUTION.md` aprobados por el equipo (versión 1.2, sección 2).
 - [x] Decisión sobre las llaves foráneas de `recordatorioCarrito` y `productoCarrito` (sección 8).
 - [x] Framework de pruebas del backend confirmado (Jest y Supertest).
-- [ ] Responsabilidades de módulos asignadas a cada integrante (se definen en `TASKS.md`).
+- [x] Responsabilidades de módulos asignadas a cada integrante (se definen en `TASKS.md`).
 - [x] Estrategia de pruebas definida.
 
 ## 16. Decisiones técnicas

@@ -284,12 +284,12 @@ El sistema **NO** debe:
 ## 23. Resultado esperado
 Un servicio Python que, cada cierto tiempo, revisa los carritos de ChocoBerry y envía una secuencia de hasta 3 recordatorios por correo a los clientes que dejaron productos sin confirmar, registra el resultado de cada envío, respeta la baja del cliente y no altera el funcionamiento de pedidos, ventas ni entregas.
 ## 24. Definición de terminado
-- [ ] Requisitos obligatorios implementados.
-- [ ] Restricciones respetadas.
-- [ ] Criterios de aceptación verificados.
-- [ ] Casos de prueba documentados.
-- [ ] Errores y limitaciones conocidos registrados.
-- [ ] Código y documentación disponibles.
+- [x] Requisitos obligatorios implementados.
+- [x] Restricciones respetadas.
+- [x] Criterios de aceptación verificados.
+- [x] Casos de prueba documentados.
+- [x] Errores y limitaciones conocidos registrados.
+- [x] Código y documentación disponibles.
 ## 25. Registro de cambios
 | Versión | Fecha | Modificación | Responsable |
 |---|---|---|---|

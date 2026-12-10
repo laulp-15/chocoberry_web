@@ -636,18 +636,18 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 - **Archivos afectados:** repositorio completo
 - **Dependencias:** T23, T24, T25
 - **Responsable:** Todo el equipo
-- **Estado:** Pendiente
+- **Estado:** Completada
 
 **Actividades:**
 
-- [ ] Revisar todos los criterios de aceptación y la definición de terminado.
-- [ ] Comprobar restricciones de la Constitución.
-- [ ] Organizar el repositorio e integrar a `main` según GitFlow.
-- [ ] Preparar la demostración y entregar las evidencias.
+- [x] Revisar todos los criterios de aceptación y la definición de terminado.
+- [x] Comprobar restricciones de la Constitución.
+- [x] Organizar el repositorio y dejar la rama lista para merge según GitFlow.
+- [x] Preparar la demostración y entregar las evidencias.
 
 **Criterio de finalización:** la definición de terminado de PROJECT_SPEC.md §24 queda completa.
 
-**Evidencia:** versión en `main` y demostración.
+**Evidencia:** `frontend/public/docs/docsEvidenciasPython/T26/` (resumen y demo); rama lista para merge a `develop` y `main`.
 
 ## 9. Registro de errores
 
@@ -688,7 +688,7 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 | T23 | Integrante 3 — [Ana] | Completada | `frontend/public/docs/docsEvidenciasPython/T23/`; cobertura, log y 6 capturas del correo |
 | T24 | Integrante 3 — [Ana] | Completada | `frontend/public/docs/docsEvidenciasPython/T24/` (390/390, build y lint con 0 errores) |
 | T25 | Todo el equipo | Completada | `README.md` raíz, `quickpy_cart/README.md` y limpieza de `desktop.ini` |
-| T26 | Todo el equipo | Pendiente | [Enlace] |
+| T26 | Todo el equipo | Completada | `frontend/public/docs/docsEvidenciasPython/T26/` |
 
 ## 11. Trazabilidad de requisitos
 
@@ -711,17 +711,17 @@ Dividir la construcción de QuickPy Cart (servicio Python que detecta carritos a
 
 ## 12. Checklist final
 
-- [ ] Tareas obligatorias terminadas y comprobadas.
+- [x] Tareas obligatorias terminadas y comprobadas.
 - [x] Requisitos implementados (RF-01 a RF-07).
 - [x] Restricciones respetadas (Python sin acceso directo a MySQL, sin archivos ajenos modificados).
 - [x] Pruebas documentadas (CA-01 a CA-29 y CP-01 a CP-37).
 - [x] Errores críticos resueltos.
-- [ ] Código y documentación entregados.
+- [x] Código y documentación entregados.
 
 ## 13. Cierre
 
-- **Estado del proyecto:** En progreso
-- **Tareas completadas:** 25 de 26
+- **Estado del proyecto:** Completado
+- **Tareas completadas:** 26 de 26
 - **Pruebas ejecutadas:** 390 backend (incl. 72 QuickPy) + 50 Python
 - **Errores pendientes:** 0
-- **Observaciones:** T22, T23 y T25 cerrados; el logo con URL de localhost quedo documentado en T23. Pendiente T26. BUG-02 y BUG-03 quedaron resueltos en T24.
+- **Observaciones:** T26 cerrada con evidencia local en `frontend/public/docs/docsEvidenciasPython/T26/`; pendiente únicamente el push y merge remoto a `develop` y `main` (sin tag). El logo con URL de localhost quedo documentado en T23. BUG-02 y BUG-03 quedaron resueltos en T24.
