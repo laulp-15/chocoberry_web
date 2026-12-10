@@ -32,8 +32,9 @@ export default function AppRoutes() {
           <Route path="/home" element={<Home />} />
           <Route path="/productos" element={<ProductCatalog />} />
           <Route path="/productos/:id" element={<ProductDetail />} />
+          <Route path="/carrito" element={<CartPage />} />
           <Route
-            path="/carrito"
+            path="/carrito/recordatorio"
             element={
               <RequireAuth>
                 <CartPage />
