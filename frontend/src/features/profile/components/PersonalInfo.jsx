@@ -614,7 +614,7 @@ const PersonalInfo = () => {
             >
               <div style={{ color: colors.text, fontSize: '15px' }}>
                 <p style={{ margin: 0, fontWeight: '500' }}>
-                  Correos de recordatorio del carrito
+                  Acepto recibir recordatorios de mi carrito por correo
                 </p>
                 <p style={{ margin: '4px 0 0', color: colors.textMuted }}>
                   {remindersEnabled
@@ -626,7 +626,7 @@ const PersonalInfo = () => {
                 type="button"
                 role="switch"
                 aria-checked={remindersEnabled}
-                aria-label="Recibir recordatorios por correo"
+                aria-label="Acepto recibir recordatorios de mi carrito por correo"
                 onClick={handleRemindersToggle}
                 disabled={remindersSaving}
                 style={{
