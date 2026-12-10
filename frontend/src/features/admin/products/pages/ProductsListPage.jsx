@@ -31,7 +31,11 @@ export default function ProductsListPage() {
     selectedProduct,
     productToEdit,
     currentProducts,
+    page,
+    setPage,
+    meta,
     categorias,
+    glaseados,
     loading,
     submitting,
     error,
@@ -181,8 +185,13 @@ export default function ProductsListPage() {
         columns={columns}
         data={currentProducts}
         searchPlaceholder="Buscar producto, descripción o categoría..."
-        searchTerm={searchTerm}
+        searchValue={searchTerm}
         onSearchChange={handleSearchChange}
+        serverPagination
+        page={page}
+        totalPages={meta.totalPages}
+        totalRows={meta.total}
+        onPageChange={setPage}
         emptyMessage={loading ? 'Cargando productos...' : 'No hay productos para mostrar.'}
         extraFilter={
           <FormSelect
@@ -214,6 +223,7 @@ export default function ProductsListPage() {
         onSubmit={handleSave}
         initialData={productToEdit}
         categorias={categorias}
+        glaseados={glaseados}
         submitting={submitting}
       />
 
@@ -222,6 +232,7 @@ export default function ProductsListPage() {
         isOpen={isDetailOpen}
         onClose={() => setIsDetailOpen(false)}
         initialData={selectedProduct}
+        glaseados={glaseados}
         isReadOnly={true}
       />
 

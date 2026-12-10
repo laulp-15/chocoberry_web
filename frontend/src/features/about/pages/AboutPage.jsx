@@ -1,5 +1,4 @@
 // src/features/about/pages/AboutPage.jsx
-import React from "react";
 import HeroBanner from "../components/HeroBanner";
 import QuienesSomos from "../components/QuienesSomos";
 import MasQueRegalo from "../components/MasQueRegalo";

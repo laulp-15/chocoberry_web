@@ -18,6 +18,8 @@ export function serializarUsuario(row) {
     correo: row.correo,
     telefono: row.telefono,
     direccion: row.direccion,
+    aceptaRecordatorios: Boolean(row.acepta_recordatorios),
+    fechaCambioRecordatorios: row.fecha_cambio_recordatorios ?? null,
     fechaRegistro: row.fecha,
     estado: Boolean(row.estado),
     rol: row.nombre_rol
@@ -89,6 +91,7 @@ export function serializarProducto(row, imagenes = []) {
       id: imagen.id,
       url: resolverUrlImagen(imagen.url, imagen.public_id, 'producto'),
       orden: imagen.orden,
+      idColorGlaseado: imagen.id_color_glaseado ?? null,
     })),
     estado: Boolean(row.estado),
     categoria: row.categoria
@@ -178,10 +181,58 @@ export function serializarLineaPedido(row) {
     // DECIMAL llega como texto desde MySQL; se normaliza a número.
     precioUnitario: Number(row.precio_unitario),
     subtotal: Number(row.subtotal),
-    mensajePersonalizado: row.mensaje_personalizado,
+    letrasFresas: row.letras_fresas,
+    mensajeTarjeta: row.mensaje_tarjeta,
     colorGlaseado: row.id_color_glaseado
       ? { id: row.id_color_glaseado, nombre: row.color_nombre, codigoHex: row.color_hex }
       : null,
+  };
+}
+
+/** Convierte una línea de `productoCarrito` al objeto público. */
+export function serializarLineaCarrito(row) {
+  if (!row) return null;
+
+  const precioUnitario = Number(row.presentacion_precio);
+  const cantidadProductos = Number(row.cantidad_productos);
+
+  return {
+    id: row.id,
+    producto: {
+      id: row.id_producto,
+      nombre: row.producto,
+      imagen: row.producto_imagen ?? null,
+      estado: Boolean(row.producto_estado),
+    },
+    presentacion: {
+      id: row.id_presentacion,
+      cantidadFresas: row.cantidad_fresas,
+      precio: precioUnitario,
+      estado: Boolean(row.presentacion_estado),
+    },
+    cantidadProductos,
+    // No se guardan precios: se calculan con la presentación vigente.
+    precioUnitario,
+    subtotal: redondear2(precioUnitario * cantidadProductos),
+    letrasFresas: row.letras_fresas,
+    mensajeTarjeta: row.mensaje_tarjeta,
+    colorGlaseado: row.id_color_glaseado
+      ? {
+          id: row.id_color_glaseado,
+          nombre: row.color_nombre,
+          codigoHex: row.color_hex,
+          estado: Boolean(row.color_estado),
+        }
+      : null,
+  };
+}
+
+/** Convierte la cabecera del carrito y sus líneas al objeto público. */
+export function serializarCarrito(row, items = []) {
+  return {
+    id: row?.id ?? null,
+    fechaUltimaModificacion: row?.fecha_ultima_modificacion ?? null,
+    items: items.map(serializarLineaCarrito),
   };
 }
 
@@ -194,7 +245,8 @@ export function serializarComprobante(row) {
     monto:
       row.monto === null || row.monto === undefined ? null : Number(row.monto),
     fecha: row.fecha,
-    motivoRechazo: row.motivo_rechazo ?? null,
+    fechaAprobacion: row.fecha_aprobacion ?? null,
+    motivoDevolucion: row.motivo_devolucion ?? null,
     estado: { id: row.id_estado, nombre: row.estado_comprobante },
   };
 }
@@ -217,19 +269,16 @@ export function serializarPedido(row, lineas = [], comprobantes = []) {
 
   const totalPagado = redondear2(
     comprobantesSerializados
-      .filter((comprobante) =>
-        ['Aprobado', 'Rechazado'].includes(comprobante.estado.nombre)
-      )
+      .filter((comprobante) => comprobante.estado.nombre === 'Aprobado')
       .reduce((acumulado, comprobante) => acumulado + Number(comprobante.monto ?? 0), 0)
   );
-  const saldo = redondear2(total - totalPagado);
-  const comprobantesActivos = comprobantesSerializados.filter((comprobante) =>
-    ['Pendiente', 'Aprobado'].includes(comprobante.estado.nombre)
+  const saldo = Math.max(0, redondear2(total - totalPagado));
+  const comprobantesPendientes = comprobantesSerializados.filter(
+    (comprobante) => comprobante.estado.nombre === 'Pendiente'
   ).length;
 
   return {
     id: row.id,
-    mensajeTarjeta: row.mensaje_tarjeta,
     fecha: row.fecha,
     fechaEntrega: formatearFecha(row.fecha_entrega),
     estado: { id: row.id_estado, nombre: row.estado },
@@ -264,6 +313,33 @@ export function serializarPedido(row, lineas = [], comprobantes = []) {
     totalPagado,
     saldo,
     puedeSubirComprobante:
-      row.estado === 'Pendiente' && saldo > 0 && comprobantesActivos < 3,
+      row.estado === 'Pendiente' && saldo > 0 && comprobantesPendientes < 3,
+  };
+}
+
+/**
+ * Convierte una fila de `venta` (con el pedido, cliente, estado y municipio)
+ * más las líneas y comprobantes del pedido al objeto público. La venta conserva
+ * el contexto del pedido pero su `id` y `fecha` son los del evento de venta.
+ */
+export function serializarVenta(row, lineas = [], comprobantes = [], ventasPedido = []) {
+  const pedido = serializarPedido(row, lineas, comprobantes);
+  if (!pedido) return null;
+
+  const montoVenta = Number(row.monto_venta ?? 0);
+
+  return {
+    ...pedido,
+    id: row.id_venta,
+    idPedido: row.id,
+    montoVenta,
+    totalVenta: montoVenta,
+    fecha: row.fecha_venta,
+    fechaPedido: row.fecha,
+    ventasPedido: ventasPedido.map((venta) => ({
+      id: venta.id,
+      monto: Number(venta.monto ?? 0),
+      fecha: venta.fecha,
+    })),
   };
 }

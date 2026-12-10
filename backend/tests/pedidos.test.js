@@ -7,6 +7,7 @@
 import request from 'supertest';
 import app from '../src/app.js';
 import { query } from '../src/config/db.js';
+import { fijarTope, restablecerFechas } from './helpers/capacidad.js';
 
 const ADMIN = { correo: 'admin@chocoberry.com', contrasena: 'Admin123!' };
 const CLAVE_PRUEBA = 'Prueba123!';
@@ -33,6 +34,7 @@ describe('Módulo de pedidos', () => {
 
   const pedidosCreados = [];
   const s = Date.now().toString().slice(-7);
+  const DIAS_CON_CAPACIDAD_AMPLIA = [1, 2, 5, 10, 15, 20];
 
   const auth = (peticion, token = tokenAdmin) =>
     peticion.set('Authorization', `Bearer ${token}`);
@@ -42,7 +44,8 @@ describe('Módulo de pedidos', () => {
     idPresentacion: presentacion.id,
     cantidadProductos: 2,
     idColorGlaseado: color.id,
-    mensajePersonalizado: 'TQM',
+    letrasFresas: 'TQM',
+    mensajeTarjeta: '¡Feliz cumpleaños!',
   });
 
   /** Fecha ISO local de hoy + N días, para no depender de fechas fijas. */
@@ -71,8 +74,7 @@ describe('Módulo de pedidos', () => {
     conComprobante = true,
   } = {}) {
     const campos = {
-      mensajeTarjeta: '¡Feliz cumpleaños!',
-      fechaEntrega: '2026-12-24',
+      fechaEntrega: fechaISO(5),
       direccion: 'Calle 10 # 20-30',
       idMunicipio: municipio.id,
       nombreReceptor: 'Receptor Prueba',
@@ -157,6 +159,20 @@ describe('Módulo de pedidos', () => {
     return cancelado.body.data;
   }
 
+  /** Crea un pedido cancelado cuya entrega original quedó en hoy + N días. */
+  async function crearCanceladoConEntrega(diasEntrega) {
+    const pedido = await crearPedido();
+    await query('UPDATE pedido SET fecha_entrega = ? WHERE id = ?', [
+      `${fechaISO(diasEntrega)} 00:00:00`,
+      pedido.id,
+    ]);
+    await cambiarEstado(pedido.id, 'en_preparacion');
+    await cambiarEstado(pedido.id, 'Despachado');
+    const cancelado = await cambiarEstado(pedido.id, 'cancelado');
+    expect(cancelado.status).toBe(200);
+    return cancelado.body.data;
+  }
+
   async function crearUsuario({ rol, sufijo, nombres = 'Prueba', apellidos = 'Pedidos' }) {
     const res = await auth(request(app).post('/api/usuarios')).send({
       nombres,
@@ -207,6 +223,10 @@ describe('Módulo de pedidos', () => {
     expect(presentacion?.id).toBeGreaterThan(0);
     expect(municipio?.id).toBeGreaterThan(0);
     expect(color?.id).toBeGreaterThan(0);
+
+    await Promise.all(
+      DIAS_CON_CAPACIDAD_AMPLIA.map((dias) => fijarTope(fechaISO(dias)))
+    );
   });
 
   afterAll(async () => {
@@ -214,6 +234,8 @@ describe('Módulo de pedidos', () => {
     for (const id of [...pedidosCreados].reverse()) {
       await auth(request(app).delete(`/api/pedidos/${id}`));
     }
+
+    await restablecerFechas(DIAS_CON_CAPACIDAD_AMPLIA.map(fechaISO));
 
     for (const id of [repartidorId, otroClienteId, clienteId]) {
       if (id) await auth(request(app).delete(`/api/usuarios/${id}`));
@@ -282,7 +304,7 @@ describe('Módulo de pedidos', () => {
       expect(pedido.estado.nombre).toBe('Pendiente');
       expect(pedido.cliente.id).toBe(clienteId);
       expect(pedido.municipio.id).toBe(municipio.id);
-      expect(pedido.fechaEntrega).toBe('2026-12-24');
+      expect(pedido.fechaEntrega).toBe(fechaISO(5));
       expect(pedido.comprobantes).toHaveLength(1);
       expect(pedido.comprobantes[0].url).toMatch(/^https:\/\/res\.cloudinary\.com\/test\//);
       expect(pedido.comprobantes[0].estado.nombre).toBe('Pendiente');
@@ -316,36 +338,45 @@ describe('Módulo de pedidos', () => {
       );
     });
 
-    it('rechaza un mensaje personalizado más largo que las fresas de la presentación', async () => {
+    it('rechaza letras para las fresas más largas que las fresas de la presentación', async () => {
       const res = await solicitudPedido({
         lineas: [
           {
             ...lineaBase(),
-            mensajePersonalizado: 'A'.repeat(presentacion.cantidadFresas + 1),
+            letrasFresas: 'A'.repeat(presentacion.cantidadFresas + 1),
           },
         ],
       });
 
       expect(res.status).toBe(422);
-      expect(res.body.errors?.[0]?.campo).toBe('lineas.0.mensajePersonalizado');
+      expect(res.body.errors?.[0]?.campo).toBe('lineas.0.letrasFresas');
     });
 
-    it('acepta un mensaje del tamaño exacto de la presentación', async () => {
+    it('acepta letras del tamaño exacto de la presentación', async () => {
       const mensaje = 'A'.repeat(presentacion.cantidadFresas);
       const pedido = await crearPedido({
-        lineas: [{ ...lineaBase(), mensajePersonalizado: mensaje }],
+        lineas: [{ ...lineaBase(), letrasFresas: mensaje }],
       });
 
-      expect(pedido.lineas[0].mensajePersonalizado).toBe(mensaje);
+      expect(pedido.lineas[0].letrasFresas).toBe(mensaje);
     });
 
-    it('ignora los espacios al contar el mensaje personalizado', async () => {
+    it('ignora los espacios al contar las letras para las fresas', async () => {
       const mensaje = 'A '.repeat(presentacion.cantidadFresas).trim();
       const pedido = await crearPedido({
-        lineas: [{ ...lineaBase(), mensajePersonalizado: mensaje }],
+        lineas: [{ ...lineaBase(), letrasFresas: mensaje }],
       });
 
-      expect(pedido.lineas[0].mensajePersonalizado).toBe(mensaje);
+      expect(pedido.lineas[0].letrasFresas).toBe(mensaje);
+    });
+
+    it('guarda el mensaje de tarjeta por línea sin limitarlo a las fresas', async () => {
+      const mensajeTarjeta = 'A '.repeat(120).trim() + ' de regalo';
+      const pedido = await crearPedido({
+        lineas: [{ ...lineaBase(), mensajeTarjeta }],
+      });
+
+      expect(pedido.lineas[0].mensajeTarjeta).toBe(mensajeTarjeta);
     });
 
     it('POST con municipio inexistente devuelve 400', async () => {
@@ -381,11 +412,11 @@ describe('Módulo de pedidos', () => {
     });
   });
 
-  describe('Reglas de volumen y fecha', () => {
-    it('el cliente no puede superar 20 unidades en total', async () => {
+  describe('Reglas de volumen, anticipación y ventana', () => {
+    it('la tienda en línea exige cotización por encima de 200 fresas', async () => {
       const res = await solicitudPedido({
-        datos: { fechaEntrega: fechaISO(2) },
-        lineas: [lineaCon(11), lineaCon(10)],
+        datos: { fechaEntrega: fechaISO(20) },
+        lineas: [lineaCon(34)],
       });
 
       expect(res.status).toBe(422);
@@ -393,62 +424,91 @@ describe('Módulo de pedidos', () => {
       expect(res.body.errors?.[0]?.campo).toBe('lineas');
     });
 
-    it('acepta exactamente 20 unidades con entrega desde pasado mañana', async () => {
+    it('acepta hasta 200 fresas en línea con la anticipación de su tramo', async () => {
       const pedido = await crearPedido({
-        datos: { fechaEntrega: fechaISO(2) },
-        lineas: [lineaCon(10), lineaCon(10)],
+        datos: { fechaEntrega: fechaISO(15) },
+        lineas: [lineaCon(33)],
       });
 
-      const total = pedido.lineas.reduce(
-        (suma, linea) => suma + linea.cantidadProductos,
-        0
-      );
-      expect(total).toBe(20);
+      expect(pedido.lineas[0].cantidadProductos).toBe(33);
     });
 
-    it('rechaza la entrega para mañana cuando el pedido supera 10 unidades', async () => {
+    it('rechaza mañana para pedidos de hasta 40 fresas', async () => {
       const res = await solicitudPedido({
         datos: { fechaEntrega: fechaISO(1) },
-        lineas: [lineaCon(11)],
+        lineas: [lineaCon(2)],
       });
 
       expect(res.status).toBe(422);
       expect(res.body.errors?.[0]?.campo).toBe('fechaEntrega');
     });
 
-    it('acepta la entrega desde pasado mañana cuando el pedido supera 10 unidades', async () => {
+    it('acepta pasado mañana para pedidos de hasta 40 fresas', async () => {
       const pedido = await crearPedido({
         datos: { fechaEntrega: fechaISO(2) },
-        lineas: [lineaCon(11)],
+        lineas: [lineaCon(2)],
       });
 
       expect(pedido.fechaEntrega).toBe(fechaISO(2));
     });
 
-    it('permite la entrega para mañana con 10 unidades o menos', async () => {
-      const pedido = await crearPedido({
-        datos: { fechaEntrega: fechaISO(1) },
-        lineas: [lineaCon(10)],
+    it('exige 10 días para pedidos de 41 a 150 fresas', async () => {
+      const rechazado = await solicitudPedido({
+        datos: { fechaEntrega: fechaISO(9) },
+        lineas: [lineaCon(7)],
       });
 
-      expect(pedido.fechaEntrega).toBe(fechaISO(1));
+      expect(rechazado.status).toBe(422);
+      expect(rechazado.body.errors?.[0]?.campo).toBe('fechaEntrega');
+
+      const pedido = await crearPedido({
+        datos: { fechaEntrega: fechaISO(10) },
+        lineas: [lineaCon(7)],
+      });
+      expect(pedido.fechaEntrega).toBe(fechaISO(10));
     });
 
-    it('el administrador puede crear pedidos de más de 20 unidades', async () => {
+    it('exige 15 días para pedidos de más de 150 fresas', async () => {
+      const rechazado = await solicitudPedido({
+        datos: { fechaEntrega: fechaISO(14) },
+        lineas: [lineaCon(26)],
+      });
+
+      expect(rechazado.status).toBe(422);
+      expect(rechazado.body.errors?.[0]?.campo).toBe('fechaEntrega');
+
+      const pedido = await crearPedido({
+        datos: { fechaEntrega: fechaISO(15) },
+        lineas: [lineaCon(26)],
+      });
+      expect(pedido.fechaEntrega).toBe(fechaISO(15));
+    });
+
+    it('el administrador puede superar las 200 fresas', async () => {
       const pedido = await crearPedido({
         token: tokenAdmin,
-        datos: { idUsuario: clienteId, fechaEntrega: fechaISO(2) },
-        lineas: [lineaCon(25)],
+        datos: { idUsuario: clienteId, fechaEntrega: fechaISO(15) },
+        lineas: [lineaCon(34)],
       });
 
-      expect(pedido.lineas[0].cantidadProductos).toBe(25);
+      expect(pedido.lineas[0].cantidadProductos).toBe(34);
     });
 
-    it('el administrador también respeta la fecha de los pedidos grandes', async () => {
+    it('el administrador también respeta la anticipación', async () => {
       const res = await solicitudPedido({
         token: tokenAdmin,
-        datos: { idUsuario: clienteId, fechaEntrega: fechaISO(1) },
-        lineas: [lineaCon(11)],
+        datos: { idUsuario: clienteId, fechaEntrega: fechaISO(14) },
+        lineas: [lineaCon(26)],
+      });
+
+      expect(res.status).toBe(422);
+      expect(res.body.errors?.[0]?.campo).toBe('fechaEntrega');
+    });
+
+    it('no permite entregar más allá de la ventana máxima de 20 días', async () => {
+      const res = await solicitudPedido({
+        datos: { fechaEntrega: fechaISO(21) },
+        lineas: [lineaCon(1)],
       });
 
       expect(res.status).toBe(422);
@@ -496,18 +556,18 @@ describe('Módulo de pedidos', () => {
     });
 
     it('ordena por fecha de creación y no por fecha de entrega', async () => {
-      // El primero se crea antes pero tiene una entrega mucho más lejana.
+      // El primero se crea antes pero tiene una entrega más lejana.
       const entregaLejana = await crearPedido({
-        datos: { fechaEntrega: '2099-12-31' },
+        datos: { fechaEntrega: fechaISO(10) },
       });
       const entregaCercana = await crearPedido({
-        datos: { fechaEntrega: '2000-01-01' },
+        datos: { fechaEntrega: fechaISO(2) },
       });
 
       const res = await auth(request(app).get('/api/pedidos'));
       const ids = res.body.data.map((p) => p.id);
 
-      expect(entregaCercana.fechaEntrega).toBe('2000-01-01');
+      expect(entregaCercana.fechaEntrega).toBe(fechaISO(2));
       expect(ids.indexOf(entregaCercana.id)).toBeGreaterThanOrEqual(0);
       expect(ids.indexOf(entregaCercana.id)).toBeLessThan(
         ids.indexOf(entregaLejana.id)
@@ -521,6 +581,97 @@ describe('Módulo de pedidos', () => {
       expect(res.body.data.length).toBeGreaterThan(0);
       expect(res.body.data.every((p) => p.estado.nombre === 'Pendiente')).toBe(true);
       expect(res.body.data.map((p) => p.id)).toContain(pedidoPrincipalId);
+    });
+
+    it('busca un pedido por su ID exacto', async () => {
+      const res = await auth(
+        request(app).get('/api/pedidos').query({ cliente: String(pedidoPrincipalId) })
+      );
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.map((p) => p.id)).toContain(pedidoPrincipalId);
+    });
+
+    it('acepta el ID con el prefijo #', async () => {
+      const res = await auth(
+        request(app).get('/api/pedidos').query({ cliente: `#${pedidoPrincipalId}` })
+      );
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.map((p) => p.id)).toContain(pedidoPrincipalId);
+    });
+
+    it('sigue buscando por el documento numérico del cliente', async () => {
+      const detalle = await auth(request(app).get(`/api/pedidos/${pedidoPrincipalId}`));
+      const documento = detalle.body.data.cliente.numeroDocumento;
+
+      const res = await auth(
+        request(app).get('/api/pedidos').query({ cliente: documento })
+      );
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.map((p) => p.id)).toContain(pedidoPrincipalId);
+    });
+
+    it('pagina el listado y devuelve meta con total y conteos globales', async () => {
+      const pendientes = await auth(
+        request(app).get('/api/pedidos').query({ estado: 'pendiente' })
+      );
+      const res = await auth(
+        request(app).get('/api/pedidos').query({ page: 1, limit: 2 })
+      );
+
+      expect(res.status).toBe(200);
+      const { data, meta } = res.body.data;
+      expect(Array.isArray(data)).toBe(true);
+      expect(data).toHaveLength(Math.min(2, meta.total));
+      expect(meta).toMatchObject({ page: 1, limit: 2 });
+      expect(meta.total).toBeGreaterThanOrEqual(pendientes.body.data.length);
+      expect(meta.totalPages).toBe(Math.max(1, Math.ceil(meta.total / 2)));
+      expect(meta.estados.pendiente).toBe(pendientes.body.data.length);
+    });
+
+    it('respeta el orden de creación al paginar', async () => {
+      const completo = await auth(request(app).get('/api/pedidos'));
+      const res = await auth(
+        request(app).get('/api/pedidos').query({ page: 1, limit: 3, orden: 'creacion' })
+      );
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.data.map((p) => p.id)).toEqual(
+        completo.body.data.slice(0, 3).map((p) => p.id)
+      );
+    });
+
+    it('devuelve una página vacía con metadata si se supera el total', async () => {
+      const res = await auth(
+        request(app).get('/api/pedidos').query({ page: 999, limit: 2 })
+      );
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.data).toEqual([]);
+      expect(res.body.data.meta.page).toBe(999);
+      expect(res.body.data.meta.total).toBeGreaterThan(0);
+    });
+
+    it('rechaza un límite mayor a 50', async () => {
+      const res = await auth(
+        request(app).get('/api/pedidos').query({ page: 1, limit: 51 })
+      );
+
+      expect(res.status).toBe(422);
+      expect(res.body.errors?.[0]?.campo).toBe('limit');
+    });
+
+    it('GET /api/pedidos/mios no pagina aunque reciba page y limit', async () => {
+      const res = await auth(
+        request(app).get('/api/pedidos/mios').query({ page: 1, limit: 1 }),
+        tokenCliente
+      );
+
+      expect(res.status).toBe(200);
+      expect(Array.isArray(res.body.data)).toBe(true);
+      expect(res.body.data.length).toBeGreaterThan(1);
     });
 
     it('PATCH /estado con una transición inválida devuelve 409', async () => {
@@ -679,8 +830,8 @@ describe('Módulo de pedidos', () => {
   });
 
   describe('Reprogramación de entrega', () => {
-    it('guarda fechaCancelacion y reprograma para mañana pasando a Despachado', async () => {
-      const cancelado = await crearPedidoCancelado();
+    it('reprograma para los dos días siguientes a la entrega original', async () => {
+      const cancelado = await crearCanceladoConEntrega(0);
       expect(cancelado.fechaCancelacion).toBeTruthy();
       expect(cancelado.observacionesEntrega).toBe(
         'El cliente canceló la entrega de prueba.'
@@ -696,25 +847,42 @@ describe('Módulo de pedidos', () => {
         request(app).get('/api/pedidos').query({ estado: 'despachado' })
       );
       expect(despachados.body.data.map((p) => p.id)).toContain(cancelado.id);
+
+      const paraPasado = await crearCanceladoConEntrega(0);
+      const resPasado = await reprogramar(paraPasado.id, fechaISO(2));
+      expect(resPasado.status).toBe(200);
+      expect(resPasado.body.data.fechaEntrega).toBe(fechaISO(2));
     });
 
-    it('permite reprogramar para pasado mañana', async () => {
-      const cancelado = await crearPedidoCancelado();
+    it('si la entrega original fue ayer, solo permite mañana', async () => {
+      const cancelado = await crearCanceladoConEntrega(-1);
 
-      const res = await reprogramar(cancelado.id, fechaISO(2));
-      expect(res.status).toBe(200);
-      expect(res.body.data.estado.nombre).toBe('Despachado');
-      expect(res.body.data.fechaEntrega).toBe(fechaISO(2));
+      const manana = await reprogramar(cancelado.id, fechaISO(1));
+      expect(manana.status).toBe(200);
+      expect(manana.body.data.fechaEntrega).toBe(fechaISO(1));
+
+      const otro = await crearCanceladoConEntrega(-1);
+      const pasado = await reprogramar(otro.id, fechaISO(2));
+      expect(pasado.status).toBe(422);
+      expect(pasado.body.errors?.[0]?.campo).toBe('fechaEntrega');
     });
 
-    it('rechaza una fecha que no sea mañana o pasado mañana', async () => {
-      const cancelado = await crearPedidoCancelado();
+    it('rechaza fechas fuera de la ventana de la entrega original', async () => {
+      const cancelado = await crearCanceladoConEntrega(0);
 
       for (const dias of [0, 3]) {
         const res = await reprogramar(cancelado.id, fechaISO(dias));
         expect(res.status).toBe(422);
         expect(res.body.errors?.[0]?.campo).toBe('fechaEntrega');
       }
+    });
+
+    it('rechaza cuando ya no quedan fechas futuras', async () => {
+      const cancelado = await crearCanceladoConEntrega(-2);
+
+      const res = await reprogramar(cancelado.id, fechaISO(1));
+      expect(res.status).toBe(422);
+      expect(res.body.errors?.[0]?.campo).toBe('fechaEntrega');
     });
 
     it('rechaza reprogramar un pedido que no está Cancelado', async () => {
@@ -808,12 +976,10 @@ describe('Módulo de pedidos', () => {
       const res = await auth(request(app).put(`/api/pedidos/${pedido.id}`)).send({
         direccion: 'Carrera 50 # 10-20',
         idMunicipio: otroMunicipio.id,
-        mensajeTarjeta: 'Nuevo mensaje',
       });
 
       expect(res.status).toBe(200);
       expect(res.body.data.direccion).toBe('Carrera 50 # 10-20');
-      expect(res.body.data.mensajeTarjeta).toBe('Nuevo mensaje');
       expect(res.body.data.municipio.id).toBe(otroMunicipio.id);
       expect(res.body.data.precioDomicilio).toBe(otroMunicipio.precioDomicilio);
       expect(res.body.data.lineas).toHaveLength(pedido.lineas.length);
@@ -835,7 +1001,7 @@ describe('Módulo de pedidos', () => {
             idPresentacion: presentacion.id,
             cantidadProductos: 3,
             idColorGlaseado: color.id,
-            mensajePersonalizado: 'TQM',
+            letrasFresas: 'TQM',
           },
           {
             idProducto: producto.id,
@@ -960,7 +1126,7 @@ describe('Módulo de pedidos', () => {
       expect(res.status).toBe(400);
     });
 
-    it('al editar, un pedido grande no puede quedar con entrega para mañana', async () => {
+    it('al editar, un pedido de 41 a 150 fresas no puede quedar para mañana', async () => {
       const pedido = await crearPedido();
       const linea = pedido.lineas[0];
 
@@ -981,11 +1147,12 @@ describe('Módulo de pedidos', () => {
       expect(res.body.errors?.[0]?.campo).toBe('fechaEntrega');
     });
 
-    it('el administrador puede editar un pedido para superar 20 unidades', async () => {
+    it('el administrador puede editar un pedido para superar el umbral de la tienda', async () => {
       const pedido = await crearPedido();
       const linea = pedido.lineas[0];
 
       const res = await auth(request(app).put(`/api/pedidos/${pedido.id}`)).send({
+        fechaEntrega: fechaISO(10),
         lineas: [
           {
             id: linea.id,

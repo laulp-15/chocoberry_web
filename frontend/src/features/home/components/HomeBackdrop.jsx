@@ -4,7 +4,7 @@
 // (rosas en modo claro, rosa profundo + carmesí en modo oscuro) y baja la
 // opacidad para que no compita con el contenido.
 
-import { useTheme } from "../../../shared/context/ThemeContext";
+import { useTheme } from "../../../shared/context/themeContext";
 import MoltenMetal from "./MoltenMetal";
 
 const PALETTES = {

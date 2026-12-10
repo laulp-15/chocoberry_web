@@ -13,8 +13,10 @@ import FaqSection from "../components/FaqSection";
 import HeroBanner from "../components/HeroBanner";
 import HomeBackdrop from "../components/HomeBackdrop";
 import HomeCatalog from "../components/HomeCatalog";
+import HomeSocialRail from "../components/HomeSocialRail";
 import OrderSteps from "../components/OrderSteps";
-import useScrollReveal from "../hooks/useScrollReveal";
+import PackagingShowcase from "../components/PackagingShowcase";
+import useScrollReveal from "../../../shared/hooks/useScrollReveal";
 import "../components/Home.css";
 
 const MAX_REVIEWS = 5;
@@ -46,8 +48,9 @@ export default function HomePage() {
   const prevReview = () => setCurrentReview((prev) => (prev - 1 + total) % total);
 
   return (
-    <div className="home-page-wrapper">
+    <div className="home-page-wrapper" ref={revealRef}>
       <HomeBackdrop />
+      <HomeSocialRail />
 
       {/* ============ 1. CARRUSEL + 2. CATEGORÍAS ============ */}
       <HeroBanner />
@@ -57,7 +60,7 @@ export default function HomePage() {
         onChange={setActiveCategory}
       />
 
-      <div className="home-container" ref={revealRef}>
+      <div className="home-container">
         {/* ============ 3. PRODUCTOS (carrusel horizontal) ============ */}
         <HomeCatalog
           productos={catalogo.productos}
@@ -68,6 +71,8 @@ export default function HomePage() {
           error={catalogo.error}
           reload={catalogo.reload}
         />
+
+        <PackagingShowcase />
 
         {/* ============ 4. PASOS PARA HACER EL PEDIDO ============ */}
         <OrderSteps />
@@ -82,7 +87,7 @@ export default function HomePage() {
 
         {/* ============ RESEÑAS ============ */}
 {reviews.length > 0 && (
-  <section className="reviews-section">
+  <section className="reviews-section" data-reveal>
     <div className="reviews-header-modern">
       <h2 className="reviews-title">
         Lo que dicen nuestros clientes

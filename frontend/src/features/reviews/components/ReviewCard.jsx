@@ -1,13 +1,13 @@
 import { formatRelativeDate } from "../utils/reviewFormat";
 
-export default function ReviewCard({ review }) {
+export default function ReviewCard({ review, index = 0 }) {
   // Obtener la inicial del nombre del cliente
   const initial = review.clientName ? review.clientName.charAt(0).toUpperCase() : "C";
 
   return (
-    <div className="review-card">
+    <article className="review-card" style={{ "--review-delay": `${index * 70}ms` }}>
       <div className="review-card-top">
-        <i className="fa-solid fa-quote-left quote-icon" style={{ fontSize: "2rem" }} aria-hidden="true" />
+        <i className="fa-solid fa-quote-left quote-icon" aria-hidden="true" />
       </div>
 
       <p className="review-text">"{review.comment}"</p>
@@ -16,11 +16,9 @@ export default function ReviewCard({ review }) {
         {[...Array(5)].map((_, i) => (
           <i
             key={i}
-            className={i < review.rating ? "fa-solid fa-star" : "fa-regular fa-star"}
-            style={{
-              fontSize: "1rem",
-              color: i < review.rating ? "#F49B05" : "#E2D9D5"
-            }}
+            className={`fa-star review-star ${
+              i < review.rating ? "fa-solid is-filled" : "fa-regular is-empty"
+            }`}
             aria-hidden="true"
           />
         ))}
@@ -36,6 +34,6 @@ export default function ReviewCard({ review }) {
           </span>
         </div>
       </div>
-    </div>
+    </article>
   );
 }

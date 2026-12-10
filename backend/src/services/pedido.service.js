@@ -2,6 +2,11 @@
 // Reglas de negocio del módulo de pedidos: cálculo de precios en el servidor,
 // transiciones de estado y alcance por rol (cada cliente solo ve lo suyo).
 import {
+  UMBRAL_COTIZACION_FRESAS,
+  VENTANA_MAXIMA_DIAS,
+  diasAnticipacionParaFresas,
+} from '../config/capacidad.js';
+import {
   AppError,
   BadRequestError,
   ConflictError,
@@ -18,8 +23,11 @@ import * as presentacionModel from '../models/presentacion.model.js';
 import * as productoModel from '../models/producto.model.js';
 import * as productoPedidoModel from '../models/productoPedido.model.js';
 import * as usuarioModel from '../models/usuario.model.js';
+import * as capacidadService from './capacidad.service.js';
+import * as carritoService from './carrito.service.js';
 import * as emailService from './emailService.js';
 import * as municipioService from './municipio.service.js';
+import * as ventaService from './venta.service.js';
 import {
   borrarImagenComprobante,
   borrarImagenEvidencia,
@@ -33,6 +41,7 @@ import {
   parseFecha,
   sumarDias,
 } from '../utils/dates.js';
+import { construirMeta, leerPaginacion } from '../utils/paginacion.js';
 import { serializarPedido } from '../utils/serializers.js';
 
 const ROL_CLIENTE = 'Cliente';
@@ -46,10 +55,8 @@ const ESTADO_CANCELADO = 'Cancelado';
 
 const VENTANA_REPROGRAMACION_MS = 2 * 24 * 60 * 60 * 1000;
 
-// Reglas de volumen de la tienda. El panel queda exento del tope total para
-// poder registrar los pedidos grandes que llegan por teléfono.
-const MAX_UNIDADES_POR_PEDIDO = 20;
-const UMBRAL_PEDIDO_GRANDE = 10;
+// Los pedidos grandes que llegan por teléfono se registran desde el panel y
+// quedan exentos del umbral de cotización de la tienda en línea.
 const TELEFONO_PEDIDOS_GRANDES = '317 217 5887';
 
 // Transiciones permitidas. Los estados que no aparecen (Entregado, Rechazado,
@@ -86,6 +93,17 @@ function normalizarEstado(valor) {
   return ALIAS_ESTADOS[clave] ?? null;
 }
 
+/** Convierte el nombre canónico de la BD al slug que usa el frontend. */
+function slugEstado(valor) {
+  return String(valor ?? '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, '_');
+}
+
 function esRol(usuario, rol) {
   return String(usuario?.nombre_rol ?? '').trim().toLowerCase() === rol.toLowerCase();
 }
@@ -118,43 +136,73 @@ function fechaCorta(fecha) {
   return `${dia}/${mes}/${anio}`;
 }
 
-/**
- * Reglas de volumen del pedido:
- * - Un cliente no puede superar 20 unidades en total (el panel sí puede,
- *   para registrar pedidos telefónicos).
- * - Con más de 10 unidades en total, la entrega no puede ser para mañana:
- *   se exige desde pasado mañana.
- */
-function validarLimitesPedido(lineas, fechaEntrega, usuario) {
-  const total = lineas.reduce(
-    (suma, linea) => suma + Number(linea.cantidad_productos ?? 0),
-    0
-  );
+/** Suma las fresas de líneas preparadas o de filas de `productoPedido`. */
+function fresasDeLineas(lineas) {
+  return lineas.reduce((suma, linea) => {
+    if (linea.fresas !== undefined && linea.fresas !== null) {
+      return suma + Number(linea.fresas);
+    }
+    return (
+      suma +
+      Number(linea.cantidad_productos ?? 0) * Number(linea.cantidad_fresas ?? 0)
+    );
+  }, 0);
+}
 
-  if (esRol(usuario, ROL_CLIENTE) && total > MAX_UNIDADES_POR_PEDIDO) {
+/**
+ * Reglas de volumen y fechas:
+ * - La tienda en línea no puede superar el umbral de cotización.
+ * - La anticipación mínima depende de las fresas del pedido.
+ * - La entrega no puede superar la ventana máxima de programación.
+ */
+function validarReglasPedido(fresas, fechaEntrega, usuario) {
+  const total = Number(fresas) || 0;
+
+  if (esRol(usuario, ROL_CLIENTE) && total > UMBRAL_COTIZACION_FRESAS) {
     throw new UnprocessableEntityError(
-      `El pedido no puede superar las ${MAX_UNIDADES_POR_PEDIDO} unidades en total. Si quieres un pedido más grande puedes contactarte al teléfono: ${TELEFONO_PEDIDOS_GRANDES}.`,
+      `El pedido tiene ${total} fresas y supera el máximo en línea de ${UMBRAL_COTIZACION_FRESAS}. Requiere cotización con la administradora. Puedes contactarte al teléfono: ${TELEFONO_PEDIDOS_GRANDES}.`,
       [
         {
           campo: 'lineas',
-          mensaje: `Máximo ${MAX_UNIDADES_POR_PEDIDO} unidades por pedido.`,
+          mensaje: `Máximo ${UMBRAL_COTIZACION_FRESAS} fresas por pedido en línea.`,
         },
       ]
     );
   }
 
-  if (total <= UMBRAL_PEDIDO_GRANDE) return;
-
   const fecha = parseFecha(fechaISO(fechaEntrega));
-  const minima = sumarDias(fechaActualLocal(), 2);
+  if (!fecha) {
+    throw new UnprocessableEntityError('La fecha de entrega no es válida.', [
+      {
+        campo: 'fechaEntrega',
+        mensaje: 'Selecciona una fecha de entrega válida.',
+      },
+    ]);
+  }
 
-  if (!fecha || fecha < minima) {
+  const hoy = fechaActualLocal();
+  const minima = sumarDias(hoy, diasAnticipacionParaFresas(total));
+
+  if (fecha < minima) {
     throw new UnprocessableEntityError(
-      `Para pedidos de más de ${UMBRAL_PEDIDO_GRANDE} unidades, la entrega más próxima es el ${fechaCorta(minima)}.`,
+      `Para un pedido de ${total} fresas, la entrega más próxima es el ${fechaCorta(minima)}.`,
       [
         {
           campo: 'fechaEntrega',
           mensaje: `La entrega más próxima es el ${fechaCorta(minima)}.`,
+        },
+      ]
+    );
+  }
+
+  const maxima = sumarDias(hoy, VENTANA_MAXIMA_DIAS);
+  if (fecha > maxima) {
+    throw new UnprocessableEntityError(
+      `La entrega no puede programarse después del ${fechaCorta(maxima)}.`,
+      [
+        {
+          campo: 'fechaEntrega',
+          mensaje: `La fecha máxima de entrega es el ${fechaCorta(maxima)}.`,
         },
       ]
     );
@@ -219,7 +267,11 @@ function agruparComprobantes(filas) {
  * Lista pedidos. Un cliente SIEMPRE queda limitado a los propios; `soloPropios`
  * fuerza ese alcance incluso para el personal ("Mis pedidos").
  */
-export async function listar(filtros = {}, usuario, { soloPropios = false } = {}) {
+export async function listar(
+  filtros = {},
+  usuario,
+  { soloPropios = false, paginar = true } = {}
+) {
   let estado;
   if (filtros.estado) {
     estado = normalizarEstado(filtros.estado);
@@ -230,8 +282,11 @@ export async function listar(filtros = {}, usuario, { soloPropios = false } = {}
 
   const limitarAlPropio = soloPropios || esRol(usuario, ROL_CLIENTE);
   const idUsuario = limitarAlPropio ? usuario.id : filtros.idUsuario;
+  const paginacion = paginar
+    ? leerPaginacion(filtros)
+    : { paginado: false, page: null, limit: null, offset: 0 };
 
-  const filas = await pedidoModel.listar({
+  const filtrosBase = {
     estado,
     idEstado: filtros.idEstado,
     idMunicipio: filtros.idMunicipio,
@@ -239,24 +294,64 @@ export async function listar(filtros = {}, usuario, { soloPropios = false } = {}
     cliente: filtros.cliente,
     fechaDesde: filtros.fechaDesde,
     fechaHasta: filtros.fechaHasta,
+  };
+
+  let filas;
+  let total = null;
+
+  if (paginacion.paginado) {
+    [filas, total] = await Promise.all([
+      pedidoModel.listar({
+        ...filtrosBase,
+        page: paginacion.page,
+        limit: paginacion.limit,
+        orden: filtros.orden,
+      }),
+      pedidoModel.contar(filtrosBase),
+    ]);
+  } else {
+    filas = await pedidoModel.listar(filtrosBase);
+  }
+
+  let data = [];
+
+  if (filas.length > 0) {
+    const ids = filas.map((fila) => fila.id);
+    const [lineas, comprobantes] = await Promise.all([
+      productoPedidoModel.listarPorPedidos(ids),
+      comprobantePagoModel.listarPorPedidos(ids),
+    ]);
+    const mapaLineas = agruparLineas(lineas);
+    const mapaComprobantes = agruparComprobantes(comprobantes);
+    data = filas.map((fila) =>
+      serializarPedido(
+        fila,
+        mapaLineas.get(fila.id) ?? [],
+        mapaComprobantes.get(fila.id) ?? []
+      )
+    );
+  }
+
+  if (!paginacion.paginado) return data;
+
+  const meta = construirMeta({
+    total,
+    page: paginacion.page,
+    limit: paginacion.limit,
   });
 
-  if (filas.length === 0) return [];
-
-  const ids = filas.map((fila) => fila.id);
-  const [lineas, comprobantes] = await Promise.all([
-    productoPedidoModel.listarPorPedidos(ids),
-    comprobantePagoModel.listarPorPedidos(ids),
-  ]);
-  const mapaLineas = agruparLineas(lineas);
-  const mapaComprobantes = agruparComprobantes(comprobantes);
-  return filas.map((fila) =>
-    serializarPedido(
-      fila,
-      mapaLineas.get(fila.id) ?? [],
-      mapaComprobantes.get(fila.id) ?? []
-    )
+  // Los contadores de los chips son globales: no dependen del estado ni de
+  // la búsqueda, pero sí del alcance propio de un cliente.
+  const conteos = await pedidoModel.contarPorEstado(
+    limitarAlPropio ? { idUsuario: usuario.id } : {}
   );
+
+  meta.estados = Object.entries(conteos).reduce((acumulado, [nombre, cantidad]) => {
+    acumulado[slugEstado(nombre)] = cantidad;
+    return acumulado;
+  }, {});
+
+  return { data, meta };
 }
 
 export async function obtener(id, usuario, { soloPropios = false } = {}) {
@@ -283,18 +378,37 @@ async function resolverUsuarioPedido(idUsuario, usuario) {
 }
 
 /** Valida la regla de las letras de chocolate (una letra por fresa). */
-function validarMensajeLinea(mensaje, fresas, numero, indice) {
+function validarLetrasFresas(letras, fresas, numero, indice) {
+  const caracteres = letras
+    ? Array.from(letras.replace(/\s/g, '')).length
+    : 0;
+
+  if (letras && caracteres > fresas) {
+    throw new UnprocessableEntityError(
+      `Línea ${numero}: las letras para las fresas tienen ${caracteres} caracteres sin contar espacios y la presentación solo admite ${fresas} (una letra de chocolate por fresa).`,
+      [
+        {
+          campo: `lineas.${indice}.letrasFresas`,
+          mensaje: `Máximo ${fresas} caracteres para esta presentación.`,
+        },
+      ]
+    );
+  }
+}
+
+/** El mensaje de la tarjeta no depende de las fresas: solo cuenta sin espacios. */
+function validarMensajeTarjetaLinea(mensaje, numero, indice) {
   const caracteres = mensaje
     ? Array.from(mensaje.replace(/\s/g, '')).length
     : 0;
 
-  if (mensaje && caracteres > fresas) {
+  if (mensaje && caracteres > 255) {
     throw new UnprocessableEntityError(
-      `Línea ${numero}: el mensaje personalizado tiene ${caracteres} caracteres sin contar espacios y la presentación solo admite ${fresas} (una letra de chocolate por fresa).`,
+      `Línea ${numero}: el mensaje de la tarjeta tiene ${caracteres} caracteres sin contar espacios y el máximo es 255.`,
       [
         {
-          campo: `lineas.${indice}.mensajePersonalizado`,
-          mensaje: `Máximo ${fresas} caracteres para esta presentación.`,
+          campo: `lineas.${indice}.mensajeTarjeta`,
+          mensaje: 'Máximo 255 caracteres sin contar espacios.',
         },
       ]
     );
@@ -341,14 +455,16 @@ async function prepararLineas(lineas, existentes = []) {
       idsVistos.add(idLinea);
     }
 
-    const mensaje = limpiarTexto(linea.mensajePersonalizado);
+    const letrasFresas = limpiarTexto(linea.letrasFresas);
+    const mensajeTarjeta = limpiarTexto(linea.mensajeTarjeta);
     const cantidad = linea.cantidadProductos;
 
     // Línea existente que conserva producto, presentación y glaseado: se
     // mantiene el precio unitario guardado al crear el pedido.
     if (existente && conservaDatosDePrecio(existente, linea)) {
       const fresas = Number(existente.cantidad_fresas);
-      validarMensajeLinea(mensaje, fresas, numero, indice);
+      validarLetrasFresas(letrasFresas, fresas, numero, indice);
+      validarMensajeTarjetaLinea(mensajeTarjeta, numero, indice);
 
       const precioUnitario = redondear2(existente.precio_unitario);
       preparadas.push({
@@ -357,8 +473,10 @@ async function prepararLineas(lineas, existentes = []) {
         cantidad_productos: cantidad,
         precio_unitario: precioUnitario,
         subtotal: redondear2(precioUnitario * cantidad),
-        mensaje_personalizado: mensaje,
+        letras_fresas: letrasFresas,
+        mensaje_tarjeta: mensajeTarjeta,
         id_color_glaseado: existente.id_color_glaseado,
+        fresas: fresas * cantidad,
       });
       continue;
     }
@@ -379,7 +497,8 @@ async function prepararLineas(lineas, existentes = []) {
     }
 
     const fresas = Number(presentacion.cantidad_fresas);
-    validarMensajeLinea(mensaje, fresas, numero, indice);
+    validarLetrasFresas(letrasFresas, fresas, numero, indice);
+    validarMensajeTarjetaLinea(mensajeTarjeta, numero, indice);
 
     const precioUnitario = redondear2(presentacion.precio);
     preparadas.push({
@@ -388,8 +507,10 @@ async function prepararLineas(lineas, existentes = []) {
       cantidad_productos: cantidad,
       precio_unitario: precioUnitario,
       subtotal: redondear2(precioUnitario * cantidad),
-      mensaje_personalizado: mensaje,
+      letras_fresas: letrasFresas,
+      mensaje_tarjeta: mensajeTarjeta,
       id_color_glaseado: color.id,
+      fresas: fresas * cantidad,
     });
   }
 
@@ -410,7 +531,8 @@ export async function crear(datos, usuario, comprobante) {
   const estado = await resolverEstado(ESTADO_PENDIENTE);
 
   const lineas = await prepararLineas(datos.lineas);
-  validarLimitesPedido(lineas, datos.fechaEntrega, usuario);
+  const fresas = fresasDeLineas(lineas);
+  validarReglasPedido(fresas, datos.fechaEntrega, usuario);
 
   let comprobanteInicial = null;
   let comprobanteSubido = null;
@@ -443,31 +565,64 @@ export async function crear(datos, usuario, comprobante) {
       public_id: comprobanteSubido.public_id,
       id_estado: estadoComprobante.id,
       monto: autoAprobado ? total : null,
+      aprobado: autoAprobado,
     };
   }
 
   let creado = false;
   try {
-    const id = await pedidoModel.crearConLineas({
-      pedido: {
-        mensaje_tarjeta: limpiarTexto(datos.mensajeTarjeta),
-        fecha_entrega: normalizarFechaEntrega(datos.fechaEntrega),
-        direccion: datos.direccion,
-        // Snapshot: si el municipio cambia de precio, el pedido conserva el suyo.
-        precio_domicilio: redondear2(municipio.precio_domicilio),
-        nombre_receptor: datos.nombreReceptor,
-        telefono_receptor: datos.telefonoReceptor,
-        instrucciones_entrega: limpiarTexto(datos.instruccionesEntrega),
-        id_usuario: idUsuario,
-        id_estado: estado.id,
-        id_municipio: municipio.id,
-      },
-      lineas,
-      comprobante: comprobanteInicial,
-    });
+    const id = await capacidadService.reservarCupoYEjecutar(
+      { fecha: datos.fechaEntrega, fresas },
+      async (conexion) => {
+        const { id: idPedido, idComprobante } = await pedidoModel.crearConLineas(
+          {
+            pedido: {
+              fecha_entrega: normalizarFechaEntrega(datos.fechaEntrega),
+              direccion: datos.direccion,
+              // Snapshot: si el municipio cambia de precio, el pedido conserva el suyo.
+              precio_domicilio: redondear2(municipio.precio_domicilio),
+              nombre_receptor: datos.nombreReceptor,
+              telefono_receptor: datos.telefonoReceptor,
+              instrucciones_entrega: limpiarTexto(datos.instruccionesEntrega),
+              id_usuario: idUsuario,
+              id_estado: estado.id,
+              id_municipio: municipio.id,
+            },
+            lineas,
+            comprobante: comprobanteInicial,
+          },
+          conexion
+        );
+
+        // El comprobante del staff queda aprobado y completa el pago al crear
+        // el pedido, por lo que también se registra la venta.
+        if (comprobanteInicial?.aprobado && idComprobante) {
+          await ventaService.registrarVentaSiCompleto(
+            conexion,
+            idPedido,
+            idComprobante
+          );
+        }
+
+        return idPedido;
+      }
+    );
 
     creado = true;
-    return await obtenerPedidoCompleto(id);
+    const pedido = await obtenerPedidoCompleto(id);
+
+    if (esCliente) {
+      // El pedido ya quedó creado: si el carrito no se puede vaciar, RN-06
+      // impide enviar recordatorios cuando existe un pedido posterior.
+      try {
+        await carritoService.vaciar(idUsuario);
+      } catch (error) {
+        // eslint-disable-next-line no-console
+        console.error('[carrito] No se pudo vaciar el carrito:', error.message);
+      }
+      void emailService.enviarPedidoRecibido({ pedido });
+    }
+    return pedido;
   } catch (error) {
     if (!creado && comprobanteSubido) {
       await borrarImagenComprobante(comprobanteSubido.public_id);
@@ -497,7 +652,6 @@ export async function actualizar(id, datos, usuario) {
 
   const campos = {};
 
-  if (datos.mensajeTarjeta !== undefined) campos.mensaje_tarjeta = limpiarTexto(datos.mensajeTarjeta);
   if (datos.fechaEntrega !== undefined) campos.fecha_entrega = normalizarFechaEntrega(datos.fechaEntrega);
   if (datos.direccion !== undefined) campos.direccion = datos.direccion;
   if (datos.nombreReceptor !== undefined) campos.nombre_receptor = datos.nombreReceptor;
@@ -512,20 +666,29 @@ export async function actualizar(id, datos, usuario) {
     campos.precio_domicilio = redondear2(municipio.precio_domicilio);
   }
 
-  if (datos.lineas !== undefined) {
+  const cambiaFecha = datos.fechaEntrega !== undefined;
+  const cambiaLineas = datos.lineas !== undefined;
+
+  if (cambiaFecha || cambiaLineas) {
     const lineasActuales = await productoPedidoModel.listarPorPedido(id);
-    const lineas = await prepararLineas(datos.lineas, lineasActuales);
-    validarLimitesPedido(
-      lineas,
-      datos.fechaEntrega !== undefined ? datos.fechaEntrega : actual.fecha_entrega,
-      usuario
+    const lineas = cambiaLineas
+      ? await prepararLineas(datos.lineas, lineasActuales)
+      : lineasActuales;
+    const fresas = fresasDeLineas(lineas);
+    const fechaResultante = cambiaFecha ? datos.fechaEntrega : actual.fecha_entrega;
+
+    validarReglasPedido(fresas, fechaResultante, usuario);
+
+    await capacidadService.reservarCupoYEjecutar(
+      { fecha: fechaISO(fechaResultante), fresas, excluirPedidoId: id },
+      (conexion) => {
+        if (cambiaLineas) {
+          return pedidoModel.actualizarConLineas(id, campos, lineas, conexion);
+        }
+        return pedidoModel.actualizar(id, campos, conexion);
+      }
     );
-    await pedidoModel.actualizarConLineas(id, campos, lineas);
   } else {
-    if (datos.fechaEntrega !== undefined) {
-      const lineasActuales = await productoPedidoModel.listarPorPedido(id);
-      validarLimitesPedido(lineasActuales, datos.fechaEntrega, usuario);
-    }
     await pedidoModel.actualizar(id, campos);
   }
 
@@ -584,7 +747,10 @@ export async function cambiarEstado(id, nombreEstado, observacionesEntrega) {
   // está completo. Los comprobantes aprobados definen el saldo.
   if (destino === 'En preparación') {
     const resumen = await comprobantePagoModel.resumenPago(id);
-    const saldo = redondear2(Number(resumen?.total ?? 0) - Number(resumen?.pagado ?? 0));
+    const saldo = Math.max(
+      0,
+      redondear2(Number(resumen?.total ?? 0) - Number(resumen?.pagado ?? 0))
+    );
 
     if (saldo > 0) {
       const monto = saldo.toLocaleString('es-CO', { maximumFractionDigits: 2 });
@@ -610,6 +776,8 @@ export async function cambiarEstado(id, nombreEstado, observacionesEntrega) {
 
   if (destino === 'En preparación') {
     void emailService.enviarPedidoEnPreparacion({ pedido: actualizado });
+  } else if (destino === ESTADO_DESPACHADO) {
+    void emailService.enviarPedidoDespachado({ pedido: actualizado });
   } else if (destino === ESTADO_CANCELADO) {
     void emailService.enviarPedidoCancelado({
       pedido: actualizado,
@@ -628,8 +796,9 @@ function fechaDeValor(valor) {
 
 /**
  * Reprograma un pedido cancelado dentro de las 48 horas posteriores a la
- * cancelación. La nueva entrega solo puede ser mañana o pasado mañana y el
- * pedido vuelve directamente a Despachado.
+ * cancelación. La nueva entrega solo puede ser uno o dos días después de la
+ * fecha de entrega original y siempre debe ser futura; el pedido vuelve
+ * directamente a Despachado.
  */
 export async function reprogramar(id, fechaEntrega) {
   const { pedido, estado } = await cargarPedidoYEstado(id);
@@ -653,33 +822,62 @@ export async function reprogramar(id, fechaEntrega) {
     );
   }
 
-  const fecha = parseFecha(fechaEntrega);
-  const manana = sumarDias(fechaActualLocal(), 1);
-  const pasadoManana = sumarDias(fechaActualLocal(), 2);
-
-  if (
-    !fecha ||
-    (fecha.getTime() !== manana.getTime() &&
-      fecha.getTime() !== pasadoManana.getTime())
-  ) {
-    throw new UnprocessableEntityError(
-      'La nueva entrega solo puede programarse para mañana o pasado mañana.',
-      [
-        {
-          campo: 'fechaEntrega',
-          mensaje: 'Selecciona mañana o pasado mañana.',
-        },
-      ]
+  const entregaOriginal = parseFecha(fechaISO(pedido.fecha_entrega));
+  if (!entregaOriginal) {
+    throw new ConflictError(
+      'El pedido no tiene una fecha de entrega válida para reprogramar.'
     );
   }
 
+  const hoy = fechaActualLocal();
+  const permitidas = [
+    sumarDias(entregaOriginal, 1),
+    sumarDias(entregaOriginal, 2),
+  ].filter((opcion) => opcion.getTime() > hoy.getTime());
+  const fecha = parseFecha(fechaEntrega);
+
+  if (
+    !fecha ||
+    !permitidas.some((opcion) => opcion.getTime() === fecha.getTime())
+  ) {
+    const opciones = permitidas
+      .map((opcion) => `el ${fechaCorta(opcion)}`)
+      .join(' o ');
+    const mensaje = opciones
+      ? `La nueva entrega solo puede programarse para ${opciones}.`
+      : 'El plazo para reprogramar la entrega ya venció.';
+
+    throw new UnprocessableEntityError(mensaje, [
+      {
+        campo: 'fechaEntrega',
+        mensaje: opciones
+          ? `Selecciona una de estas fechas: ${opciones}.`
+          : 'Ya no quedan fechas disponibles para reprogramar.',
+      },
+    ]);
+  }
+
   const despachado = await resolverEstado(ESTADO_DESPACHADO);
-  await pedidoModel.reprogramarEntrega(
-    id,
-    normalizarFechaEntrega(fechaEntrega),
-    despachado.id
+  const lineas = await productoPedidoModel.listarPorPedido(id);
+  const fresas = fresasDeLineas(lineas);
+
+  await capacidadService.reservarCupoYEjecutar(
+    { fecha: fechaEntrega, fresas, excluirPedidoId: id },
+    (conexion) =>
+      pedidoModel.reprogramarEntrega(
+        id,
+        normalizarFechaEntrega(fechaEntrega),
+        despachado.id,
+        conexion
+      )
   );
-  return obtenerPedidoCompleto(id);
+
+  const actualizado = await obtenerPedidoCompleto(id);
+  void emailService.enviarEntregaReprogramada({
+    pedido: actualizado,
+    fechaAnterior: fechaISO(pedido.fecha_entrega),
+  });
+  return actualizado;
 }
 
 export async function rechazar(id, motivo) {

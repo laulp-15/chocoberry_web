@@ -1,5 +1,4 @@
 // src/shared/components/FormAutocomplete.jsx
-import React from "react";
 import { Autocomplete, TextField } from "@mui/material";
 import "./FormFields.css";
 import "./FormAutocomplete.css";

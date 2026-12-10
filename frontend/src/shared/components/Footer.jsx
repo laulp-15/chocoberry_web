@@ -1,48 +1,49 @@
 // src/shared/components/Footer.jsx
-import React, { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
+import { SOCIAL_LINKS } from "../constants/socialLinks";
 import "./Footer.css";
 
 const MOBILE_QUERY = "(max-width: 768px)";
 
+function subscribeToMobileQuery(onChange) {
+  const mql = window.matchMedia(MOBILE_QUERY);
+  mql.addEventListener("change", onChange);
+  return () => mql.removeEventListener("change", onChange);
+}
+
+function getMobileSnapshot() {
+  return window.matchMedia(MOBILE_QUERY).matches;
+}
+
+function getServerMobileSnapshot() {
+  return false;
+}
+
 function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(
-    () => typeof window !== "undefined" && window.matchMedia(MOBILE_QUERY).matches
+  return useSyncExternalStore(
+    subscribeToMobileQuery,
+    getMobileSnapshot,
+    getServerMobileSnapshot
   );
-
-  useEffect(() => {
-    const mql = window.matchMedia(MOBILE_QUERY);
-    const handleChange = (e) => setIsMobile(e.matches);
-    setIsMobile(mql.matches);
-    mql.addEventListener("change", handleChange);
-    return () => mql.removeEventListener("change", handleChange);
-  }, []);
-
-  return isMobile;
 }
 
 /* Redes sociales (se reutiliza en escritorio y móvil) */
 function SocialLinks() {
   return (
     <div className="footer-social">
-      <a
-        href="https://www.instagram.com/fresasmedellin_?utm_source=ig_web_button_share_sheet&stkn=ZDNlZDc0MzIxNw=="
-        target="_blank"
-        rel="noopener noreferrer"
-        title="Instagram - @fresasmedellin_"
-        aria-label="Instagram"
-      >
-        <i className="fa-brands fa-instagram" />
-      </a>
-      <a
-        href="https://www.tiktok.com/@fresasmedellin?is_from_webapp=1&sender_device=pc"
-        target="_blank"
-        rel="noopener noreferrer"
-        title="TikTok - @fresasmedellin"
-        aria-label="TikTok"
-      >
-        <i className="fa-brands fa-tiktok" />
-      </a>
+      {SOCIAL_LINKS.map((social) => (
+        <a
+          key={social.id}
+          href={social.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={social.title}
+          aria-label={social.label}
+        >
+          <i className={social.icon} />
+        </a>
+      ))}
     </div>
   );
 }
@@ -96,7 +97,7 @@ export default function Footer() {
           <div className="footer-col footer-brand">
             <Link to="/" className="footer-logo-link">
               <img
-                src="/img/Logo/LogoDark_2.png"
+                src="/img/Logo/LogoDark_1.png"
                 alt="ChocoBerry"
                 className="footer-logo"
               />
@@ -105,12 +106,6 @@ export default function Footer() {
               Detalles artesanales y fresas cubiertas con chocolate de alta
               calidad para endulzar momentos especiales.
             </p>
-
-            {/* Redes: solo escritorio/tablet (en móvil van al final) */}
-            <div className="footer-social-desktop">
-              <h5 className="footer-subtitle">Síguenos</h5>
-              <SocialLinks />
-            </div>
           </div>
 
           {/* 2. NAVEGACIÓN */}
@@ -147,6 +142,13 @@ export default function Footer() {
                 <span>+57 316 499 8627</span>
               </li>
             </ul>
+
+            <div className="footer-social-contact-desktop">
+              <h5 className="footer-subtitle footer-subtitle-contact">
+                Síguenos
+              </h5>
+              <SocialLinks />
+            </div>
           </FooterSection>
 
           {/* 4. HORARIOS */}
@@ -185,11 +187,13 @@ export default function Footer() {
               <li>Mariana Cardona M.</li>
             </ul>
           </FooterSection>
-        </div>
 
-        {/* REDES  */}
-        <div className="footer-social-mobile">
-          <SocialLinks />
+          <div className="footer-social-contact-mobile">
+            <h5 className="footer-subtitle footer-subtitle-contact">
+              Síguenos
+            </h5>
+            <SocialLinks />
+          </div>
         </div>
 
         {/* DERECHOS DE AUTOR */}

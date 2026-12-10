@@ -4,7 +4,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useCart } from '../../features/cart/hooks/UseCart';
 import { useAuth } from '../../features/login/hooks/useAuth';
 import { usePermissions } from '../hooks/usePermissions';
-import { useTheme } from '../context/ThemeContext';
+import { useTheme } from '../context/themeContext';
 import PoliciesMenu from './PoliciesMenu';
 import { POLICY_DOCS } from '../utils/policyDocs';
 import './Navbar.css';
@@ -104,7 +104,7 @@ function NavbarContent() {
         {/* LOGO */}
         <Link to="/" className="navbar-logo" onClick={closeMenu}>
           <img
-            src={isDarkMode ? '/img/Logo/LogoDark_2.png' : '/img/Logo/LogoLight_2.png'}
+            src={isDarkMode ? '/img/Logo/wordmark_dark.png' : '/img/Logo/wordmark_light.png'}
             alt="ChocoBerry Logo"
           />
         </Link>

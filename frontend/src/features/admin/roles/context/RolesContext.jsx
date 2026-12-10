@@ -1,9 +1,7 @@
 // src/features/admin/roles/context/RolesContext.jsx
 
-import { createContext, useContext } from "react";
+import { RolesContext } from "./rolesContext";
 import useRoles from "../hooks/useRoles";
-
-const RolesContext = createContext(null);
 
 export function RolesProvider({ children }) {
   const value = useRoles();
@@ -13,16 +11,4 @@ export function RolesProvider({ children }) {
       {children}
     </RolesContext.Provider>
   );
-}
-
-export function useRolesContext() {
-  const context = useContext(RolesContext);
-
-  if (!context) {
-    throw new Error(
-      "useRolesContext debe usarse dentro de <RolesProvider>"
-    );
-  }
-
-  return context;
 }

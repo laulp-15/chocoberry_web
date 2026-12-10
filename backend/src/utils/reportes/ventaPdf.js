@@ -9,7 +9,7 @@ import {
 import {
   fechaHoyCorta,
   formatearFechaCorta,
-  formatearFechaHora,
+  formatearFechaHoraColombia,
   formatearMoneda,
 } from './formatos.js';
 
@@ -142,18 +142,6 @@ function celda(texto, alignment = 'left', extra = {}) {
   return { text: texto, fontSize: 8, color: COLORES.texto, alignment, ...extra };
 }
 
-function enlace(texto, url) {
-  return url
-    ? {
-        text: texto,
-        link: url,
-        fontSize: 8,
-        color: COLORES.primarioOscuro,
-        decoration: 'underline',
-      }
-    : celda('—');
-}
-
 function filaTotales(etiqueta, valor, { total = false, saldo = false } = {}) {
   return [
     total
@@ -253,12 +241,12 @@ function bandaInferior(currentPage, pageSize) {
 export async function generarPdfVenta(venta) {
   const cliente = venta.cliente ?? {};
   const lineas = Array.isArray(venta.lineas) ? venta.lineas : [];
-  const comprobantes = Array.isArray(venta.comprobantes) ? venta.comprobantes : [];
 
   const filasProductos = lineas.map((linea) => {
     const personalizacion = [
       linea.colorGlaseado?.nombre ? `Color ${linea.colorGlaseado.nombre}` : null,
-      linea.mensajePersonalizado ? `“${linea.mensajePersonalizado}”` : null,
+      linea.letrasFresas ? `Letras: “${linea.letrasFresas}”` : null,
+      linea.mensajeTarjeta ? `Tarjeta: “${linea.mensajeTarjeta}”` : null,
     ]
       .filter(Boolean)
       .join(' · ');
@@ -286,18 +274,10 @@ export async function generarPdfVenta(venta) {
     ];
   });
 
-  const filasComprobantes = comprobantes.map((comprobante, indice) => [
+  const filasVentas = (venta.ventasPedido ?? []).map((registro, indice) => [
     celda(String(indice + 1), 'center'),
-    celda(formatearFechaHora(comprobante.fecha)),
-    celda(comprobante.estado?.nombre ?? '—'),
-    celda(
-      comprobante.monto === null || comprobante.monto === undefined
-        ? 'Pendiente'
-        : formatearMoneda(comprobante.monto),
-      'right'
-    ),
-    enlace('Ver comprobante', comprobante.url),
-    celda(comprobante.motivoRechazo || '—'),
+    celda(formatearFechaHoraColombia(registro.fecha)),
+    celda(formatearMoneda(registro.monto), 'right', { bold: true }),
   ]);
 
   const contenido = [
@@ -321,7 +301,7 @@ export async function generarPdfVenta(venta) {
     barraSeccion('Información de la venta y entrega'),
     gridCampos([
       [
-        ['Fecha de venta', formatearFechaHora(venta.fecha)],
+        ['Fecha de venta', formatearFechaHoraColombia(venta.fecha)],
         ['Estado', venta.estado?.nombre],
       ],
       [
@@ -333,6 +313,16 @@ export async function generarPdfVenta(venta) {
         ['Receptor', venta.nombreReceptor],
         ['Teléfono receptor', venta.telefonoReceptor],
       ],
+    ]),
+
+    // Monto del evento de venta que origina este comprobante
+    barraSeccion('Esta venta'),
+    gridCampos([
+      [
+        ['Monto de esta venta', formatearMoneda(venta.montoVenta)],
+        ['Fecha de aprobación', formatearFechaHoraColombia(venta.fecha)],
+      ],
+      [['Pedido', `#${String(venta.idPedido).padStart(5, '0')}`]],
     ]),
 
     // Productos
@@ -375,9 +365,20 @@ export async function generarPdfVenta(venta) {
     },
   ];
 
+  if (filasVentas.length) {
+    contenido.push(barraSeccion('Ventas de este pedido'));
+    contenido.push(
+      tablaCuadricula({
+        headers: ['#', 'Fecha de aprobación', 'Monto'],
+        widths: ['auto', '*', 'auto'],
+        aligns: ['center', 'left', 'right'],
+        rows: filasVentas,
+      })
+    );
+  }
+
   // Información adicional (solo los campos que existan)
   const detalles = [
-    venta.mensajeTarjeta ? ['Mensaje de la tarjeta', venta.mensajeTarjeta] : null,
     venta.instruccionesEntrega
       ? ['Instrucciones de entrega', venta.instruccionesEntrega]
       : null,
@@ -404,18 +405,6 @@ export async function generarPdfVenta(venta) {
   if (detalles.length) {
     contenido.push(barraSeccion('Información adicional'));
     contenido.push(gridCampos(detalles.map((detalle) => [detalle])));
-  }
-
-  if (filasComprobantes.length) {
-    contenido.push(barraSeccion('Comprobantes de pago'));
-    contenido.push(
-      tablaCuadricula({
-        headers: ['#', 'Fecha', 'Estado', 'Monto', 'Archivo', 'Motivo de rechazo'],
-        widths: ['auto', 'auto', 'auto', 'auto', '*', '*'],
-        aligns: ['center', 'left', 'left', 'right', 'left', 'left'],
-        rows: filasComprobantes,
-      })
-    );
   }
 
   return crearPdf({

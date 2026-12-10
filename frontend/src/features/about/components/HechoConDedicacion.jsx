@@ -23,15 +23,6 @@ export default function HechoConDedicacion() {
             }`}
           >
             <div className="hd-content">
-
-              <span className="hd-eyebrow">
-                <span className="hd-eyebrow-icon">
-                  <i className="fa-solid fa-heart" aria-hidden="true" />
-                </span>
-
-                Hecho con dedicación
-              </span>
-
               <h2 className="hd-title">
                 Cada detalle <span>cuenta</span>
               </h2>

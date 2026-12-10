@@ -1,5 +1,4 @@
 // src/shared/components/Modal.jsx
-import React from "react";
 import { Dialog, DialogTitle, DialogContent, DialogActions, IconButton } from "@mui/material";
 import "./Modal.css";
 

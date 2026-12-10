@@ -1,5 +1,4 @@
 // src/features/admin/deliveries/components/DeliveryDetailContent.jsx
-import React from "react";
 import DeliveryStatusBadge from "./DeliveryStatusBadge";
 import { formatPrice } from "../../../../shared/utils/formatPrice";
 import "./DeliveryDetailContent.css";

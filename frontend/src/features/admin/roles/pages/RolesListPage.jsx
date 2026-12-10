@@ -3,7 +3,7 @@ import { useState } from "react";
 import DataTable from "../../../../shared/components/DataTable";
 import ConfirmModal from "../../../../shared/components/ConfirmModal";
 import OrderNotification from "../../orders/components/OrderNotification";
-import { useRolesContext } from "../context/RolesContext";
+import { useRolesContext } from "../context/rolesContext";
 import { getRoleIcon } from "../data/Permissions";
 import RoleDetailModal from "../components/RoleDetailModal";
 import RoleFormModal from "../components/RoleFormModal";
@@ -16,6 +16,11 @@ export default function RolesListPage() {
   const {
     roles,
     permissions,
+    searchTerm,
+    handleSearchChange,
+    page,
+    setPage,
+    meta,
     loading,
     error,
     reload,
@@ -169,6 +174,13 @@ export default function RolesListPage() {
         columns={columns}
         data={roles}
         searchPlaceholder="Buscar rol por nombre..."
+        searchValue={searchTerm}
+        onSearchChange={handleSearchChange}
+        serverPagination
+        page={page}
+        totalPages={meta?.totalPages ?? 1}
+        totalRows={meta?.total ?? 0}
+        onPageChange={setPage}
         emptyMessage="No se encontraron roles."
       />
 

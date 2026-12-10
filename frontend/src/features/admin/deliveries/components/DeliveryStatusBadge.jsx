@@ -1,5 +1,4 @@
 // src/features/admin/deliveries/components/DeliveryStatusBadge.jsx
-import React from "react";
 import { getDeliveryStatusMeta } from "../data/deliveryStatus";
 import "./DeliveryStatusBadge.css";
 

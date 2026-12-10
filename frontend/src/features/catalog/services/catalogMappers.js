@@ -10,16 +10,30 @@ export function mapProducto(producto) {
   if (!producto) return null;
 
   const imagenes = Array.isArray(producto.imagenes) ? producto.imagenes : [];
-  const images = imagenes
+  const imageList = imagenes
     .slice()
     .sort((a, b) => Number(a.orden ?? 0) - Number(b.orden ?? 0))
-    .map((imagen) => imageUrl(imagen.url))
-    .filter(Boolean);
+    .map((imagen) => ({
+      url: imageUrl(imagen.url),
+      colorId: imagen.idColorGlaseado ?? null,
+      orden: Number(imagen.orden ?? 0),
+    }))
+    .filter((imagen) => Boolean(imagen.url));
+
+  const images = imageList.map((imagen) => imagen.url);
 
   // `imagen` sigue siendo la portada para tarjetas y carrito; si la API vieja
   // no envía `imagenes`, la galería usa la portada como única imagen.
   const portada = images[0] ?? imageUrl(producto.imagen);
   const todas = images.length ? images : portada ? [portada] : [];
+
+  // Imagen por color de glaseado (colorId -> url) para el detalle.
+  const colorImages = {};
+  for (const imagen of imageList) {
+    if (imagen.colorId !== null && imagen.colorId !== undefined) {
+      colorImages[String(imagen.colorId)] = imagen.url;
+    }
+  }
 
   return {
     id: producto.id,
@@ -32,6 +46,8 @@ export function mapProducto(producto) {
     desc: producto.descripcion ?? '',
     image: portada,
     images: todas,
+    imageList,
+    colorImages,
   };
 }
 

@@ -6,6 +6,7 @@ import request from 'supertest';
 import ExcelJS from 'exceljs';
 import app from '../src/app.js';
 import { query } from '../src/config/db.js';
+import { fijarTope, restablecerFechas } from './helpers/capacidad.js';
 
 const ADMIN = { correo: 'admin@chocoberry.com', contrasena: 'Admin123!' };
 const CLAVE_PRUEBA = 'Prueba123!';
@@ -36,6 +37,8 @@ function fechaISO(dias) {
   const dia = String(fecha.getDate()).padStart(2, '0');
   return `${anio}-${mes}-${dia}`;
 }
+
+const FECHA_ENTREGA = fechaISO(15);
 
 describe('Módulo de dashboard', () => {
   let tokenAdmin;
@@ -82,10 +85,9 @@ describe('Módulo de dashboard', () => {
     return res.body.data.token;
   }
 
-  async function crearPedido({ cantidad = 1 } = {}) {
-    const res = await auth(request(app).post('/api/pedidos'))
-      .field('mensajeTarjeta', 'Dashboard de prueba')
-      .field('fechaEntrega', fechaISO(2))
+  async function crearPedido({ cantidad = 1, conComprobante = true } = {}) {
+    let peticion = auth(request(app).post('/api/pedidos'))
+      .field('fechaEntrega', FECHA_ENTREGA)
       .field('direccion', 'Calle 10 # 20-30')
       .field('idMunicipio', String(municipio.id))
       .field('nombreReceptor', 'Receptor Dashboard')
@@ -99,13 +101,19 @@ describe('Módulo de dashboard', () => {
             idPresentacion: presentacion.id,
             cantidadProductos: cantidad,
             idColorGlaseado: color.id,
+            mensajeTarjeta: 'Dashboard de prueba',
           },
         ])
-      )
-      .attach('comprobante', COMPROBANTE, {
+      );
+
+    if (conComprobante) {
+      peticion = peticion.attach('comprobante', COMPROBANTE, {
         filename: 'comprobante-dashboard.png',
         contentType: 'image/png',
       });
+    }
+
+    const res = await peticion;
 
     expect(res.status).toBe(201);
     pedidosCreados.push(res.body.data.id);
@@ -155,6 +163,9 @@ describe('Módulo de dashboard', () => {
 
   async function fijarFecha(id, fecha) {
     await query('UPDATE pedido SET fecha = ? WHERE id = ?', [fecha, id]);
+    // Los ingresos del Dashboard salen de `venta`, así que su fecha también se
+    // ajusta para ubicar la venta en el período de prueba.
+    await query('UPDATE venta SET fecha = ? WHERE id_pedido = ?', [fecha, id]);
   }
 
   async function crearResena({ token, calificacion, comentario }) {
@@ -212,8 +223,10 @@ describe('Módulo de dashboard', () => {
     expect(municipio?.id).toBeGreaterThan(0);
     expect(color?.id).toBeGreaterThan(0);
 
-    // Pendiente: no es venta.
-    const pendiente = await crearPedido({ cantidad: 1 });
+    await fijarTope(FECHA_ENTREGA);
+
+    // Pendiente sin pago: no es venta.
+    const pendiente = await crearPedido({ cantidad: 1, conComprobante: false });
     totales.pendiente = pendiente.total;
     await fijarFecha(pendiente.id, '1999-03-01 10:00:00');
 
@@ -234,8 +247,8 @@ describe('Módulo de dashboard', () => {
     await cambiarEstado(entregado.id, 'entregado');
     await fijarFecha(entregado.id, '1999-03-03 10:00:00');
 
-    // Rechazado: no es venta.
-    const rechazado = await crearPedido({ cantidad: 1 });
+    // Rechazado sin pago: no es venta.
+    const rechazado = await crearPedido({ cantidad: 1, conComprobante: false });
     totales.rechazado = rechazado.total;
     await rechazarPedido(rechazado.id);
     await fijarFecha(rechazado.id, '1999-03-04 10:00:00');
@@ -279,6 +292,8 @@ describe('Módulo de dashboard', () => {
       const marcadores = resenasCreadas.map(() => '?').join(', ');
       await query(`DELETE FROM resena WHERE id IN (${marcadores})`, resenasCreadas);
     }
+
+    await restablecerFechas([FECHA_ENTREGA]);
 
     for (const id of [repartidorId, clienteId]) {
       if (id) await auth(request(app).delete(`/api/usuarios/${id}`));

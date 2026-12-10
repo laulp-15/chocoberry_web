@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { useTheme } from "../../../shared/context/ThemeContext";
+import { useTheme } from "../../../shared/context/themeContext";
 import "./AuthLayout.css";
 
 // Textos por defecto del panel visual. Cada página puede sobreescribirlos.
@@ -15,6 +15,8 @@ const DEFAULT_VISUAL = {
 };
 
 const VISUAL_LOGO_SRC = "/img/Login/logo_login_dark.png";
+const MOBILE_VISUAL_LOGO_LIGHT = "/img/Logo/CHOCOBERRY.png";
+const MOBILE_VISUAL_LOGO_DARK = "/img/Logo/LogoDark_1.png";
 
 /**
  * Recuerda si la página anterior usaba el layout ancho (registro).
@@ -28,10 +30,13 @@ export default function AuthLayout({
   wide = false,
   image,
   imageAlt = "Chocoberry",
+  visualEffect,
+  backTo,
   visualTitle = DEFAULT_VISUAL.title,
   visualQuote = DEFAULT_VISUAL.quote,
   visualAuthor = DEFAULT_VISUAL.author,
   visualRole = DEFAULT_VISUAL.role,
+  noNavbar = false,
   title,
   subtitle,
   children,
@@ -68,15 +73,30 @@ export default function AuthLayout({
       ? "/img/Login/logo_login_dark.png"
       : "/img/Login/logo_login_light.png";
 
-  const showVisual = variant === "split" && image;
+  const showVisual = variant === "split" && Boolean(image || visualEffect);
+  const hasEffect = Boolean(visualEffect);
+  const mobileVisualLogoSrc =
+    theme === "dark" ? MOBILE_VISUAL_LOGO_DARK : MOBILE_VISUAL_LOGO_LIGHT;
 
   return (
     <main
       className={`auth-layout auth-layout--${variant} ${
         isWide ? "auth-layout--wide" : ""
+      } ${noNavbar ? "auth-layout--no-navbar" : ""} ${
+        hasEffect ? "auth-layout--effect" : ""
       }`}
       data-theme={theme}
     >
+      {backTo && (
+        <Link
+          to={backTo}
+          className="auth-back-circle"
+          title="Volver al inicio"
+          aria-label="Volver al inicio"
+        >
+          <i className="fa-solid fa-chevron-left" aria-hidden="true" />
+        </Link>
+      )}
       <div className="auth-container">
         {/* ================= PANEL DEL FORMULARIO (izquierda) ================= */}
         <section className="auth-panel">
@@ -117,24 +137,33 @@ export default function AuthLayout({
         {/* ================= PANEL VISUAL (derecha) ================= */}
         {showVisual && (
           <aside className="auth-visual">
-            {/* Foto: anclada arriba, no se re-escala si la tarjeta crece */}
-            <div className="auth-visual-media">
-              <img
-                src={image}
-                alt={imageAlt}
-                className="auth-visual-image"
-              />
-            </div>
+            {hasEffect ? (
+              <div className="auth-visual-effect" aria-hidden="true">
+                {visualEffect}
+              </div>
+            ) : (
+              <>
+                {/* Foto: anclada arriba, no se re-escala si la tarjeta crece */}
+                <div className="auth-visual-media">
+                  <img
+                    src={image}
+                    alt={imageAlt}
+                    className="auth-visual-image"
+                  />
+                </div>
 
-            {/* Degradado de color: cubre toda la tarjeta */}
-            <div className="auth-visual-overlay" />
+                {/* Degradado de color: cubre toda la tarjeta */}
+                <div className="auth-visual-overlay" />
+              </>
+            )}
 
             <div className="auth-visual-content">
-              {/* Fila superior: estrella a la izquierda, logo centrado */}
               <div className="auth-visual-top">
-                <span className="auth-visual-badge" aria-hidden="true">
-                  <i className="fa-solid fa-star" />
-                </span>
+                {!hasEffect && (
+                  <span className="auth-visual-badge" aria-hidden="true">
+                    <i className="fa-solid fa-star" />
+                  </span>
+                )}
 
                 <Link
                   to="/"
@@ -167,6 +196,10 @@ export default function AuthLayout({
                   </figcaption>
                 </figure>
               </div>
+            </div>
+
+            <div className="auth-visual-mobile-logo" aria-hidden="true">
+              <img src={mobileVisualLogoSrc} alt="Chocoberry" />
             </div>
           </aside>
         )}

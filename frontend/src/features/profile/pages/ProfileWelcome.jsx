@@ -1,5 +1,4 @@
 // src/features/profile/pages/ProfileWelcome.jsx
-import React from 'react';
 import { useOutletContext } from 'react-router-dom';
 
 const ProfileWelcome = () => {

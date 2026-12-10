@@ -4,7 +4,7 @@ import Modal from "../../../../shared/components/Modal";
 import FormTextField from "../../../../shared/components/FormTextField";
 import FormSelect from "../../../../shared/components/FormSelect";
 import FormAutocomplete from "../../../../shared/components/FormAutocomplete";
-import DatePicker, { addDaysISO } from "../../../../shared/components/DatePicker";
+import DatePicker from "../../../../shared/components/DatePicker";
 import FileDropzone from "../../../../shared/components/FileDropZone";
 import useFormValidation from "../../../../shared/hooks/useFormValidation";
 import OrderProductLineForm from "./OrderProductLineForm";
@@ -13,10 +13,11 @@ import { getStatusMeta } from "../data/orderStatus";
 import { getProofUrl } from "../utils/orderDisplay";
 import { formatPrice } from "../../../../shared/utils/formatPrice";
 import {
-  LARGE_ORDER_UNITS,
+  fechaMaximaEntrega,
   fechaMinimaEntrega,
-  formatearFechaISO,
-  totalUnidades,
+  mensajeFechaMaxima,
+  mensajeFechaMinima,
+  mensajeRangoEntrega,
 } from "../../../../shared/utils/orderRules";
 import { IMAGE_ACCEPT } from "../../../../shared/utils/fileValidation";
 import { validatePhone } from "../../../login/utils/validators";
@@ -35,7 +36,6 @@ const EMPTY_ORDER = {
   recipientPhone: "",
   instrucciones: "",
   comprobante: null,
-  cardMessage: "",
   lineas: [],
 };
 
@@ -55,7 +55,6 @@ function toFormValues(order) {
     recipientPhone: order.telefonoReceptor ?? order.recipientPhone ?? "",
     instrucciones: order.instruccionesEntrega ?? order.instrucciones ?? "",
     comprobante: null,
-    cardMessage: order.mensajeTarjeta ?? order.cardMessage ?? "",
     lineas: Array.isArray(order.lineas) ? order.lineas : [],
   };
 }
@@ -110,12 +109,13 @@ export default function OrderFormModal({
         isEditing || o.clienteId ? "" : "Selecciona un cliente registrado.",
       fecha: (o) => {
         if (!o.fecha) return "La fecha de entrega es obligatoria.";
-        if (totalUnidades(o.lineas ?? []) > LARGE_ORDER_UNITS) {
-          const minima = fechaMinimaEntrega(o.lineas ?? []);
-          if (o.fecha < minima) {
-            return `Con más de 10 unidades en total, la entrega más próxima es el ${formatearFechaISO(minima)}.`;
-          }
-        }
+
+        const lineas = o.lineas ?? [];
+        const minima = fechaMinimaEntrega(lineas);
+        const maxima = fechaMaximaEntrega();
+
+        if (o.fecha < minima) return mensajeFechaMinima(lineas, minima);
+        if (o.fecha > maxima) return mensajeFechaMaxima(maxima);
         return "";
       },
       direccion: (o) => {
@@ -144,10 +144,6 @@ export default function OrderFormModal({
       instrucciones: (o) =>
         o.instrucciones.trim().length > 255
           ? "Las instrucciones no pueden superar los 255 caracteres."
-          : "",
-      cardMessage: (o) =>
-        o.cardMessage.trim().length > 255
-          ? "El mensaje de la tarjeta no puede superar los 255 caracteres."
           : "",
       lineas: (o) => {
         if (o.lineas.length === 0) return "Agrega al menos un producto.";
@@ -225,13 +221,11 @@ export default function OrderFormModal({
   }
 
   const lineas = order.lineas ?? [];
-  const totalPedido = totalUnidades(lineas);
-  const pedidoGrande = totalPedido > LARGE_ORDER_UNITS;
-  const minFechaEntrega = pedidoGrande
-    ? fechaMinimaEntrega(lineas)
-    : isEditing
-      ? undefined
-      : addDaysISO(1);
+  const minFechaEntrega = fechaMinimaEntrega(lineas);
+  const maxFechaEntrega = fechaMaximaEntrega();
+  const fechaEntregaHint = lineas.length
+    ? mensajeRangoEntrega(lineas, minFechaEntrega, maxFechaEntrega)
+    : mensajeFechaMaxima(maxFechaEntrega);
   const subtotal = lineas.reduce(
     (suma, linea) =>
       suma + Number(linea.precioUnitario) * Number(linea.unidades),
@@ -333,7 +327,6 @@ export default function OrderFormModal({
           nombreReceptor: order.recipientName.trim(),
           telefonoReceptor: order.recipientPhone.trim(),
           instruccionesEntrega: order.instrucciones.trim(),
-          mensajeTarjeta: order.cardMessage.trim(),
           lineas,
         });
       } else {
@@ -346,7 +339,6 @@ export default function OrderFormModal({
           nombreReceptor: order.recipientName.trim(),
           telefonoReceptor: order.recipientPhone.trim(),
           instruccionesEntrega: order.instrucciones.trim(),
-          mensajeTarjeta: order.cardMessage.trim(),
           lineas,
         });
       }
@@ -497,14 +489,8 @@ export default function OrderFormModal({
               onChange={(v) => setField("fecha", v)}
               error={errors.fecha}
               minDate={minFechaEntrega}
-              maxDate={isEditing ? undefined : addDaysISO(15)}
-              hint={
-                pedidoGrande
-                  ? `Con más de 10 unidades en total, la entrega más próxima es el ${formatearFechaISO(minFechaEntrega)}.`
-                  : isEditing
-                    ? undefined
-                    : "Disponible desde mañana y hasta 15 días a futuro."
-              }
+              maxDate={maxFechaEntrega}
+              hint={fechaEntregaHint}
             />
             <FormTextField
               label="Estado del pedido"
@@ -514,6 +500,25 @@ export default function OrderFormModal({
                   : "Pendiente"
               }
               readOnly
+            />
+          </div>
+
+          <div className="order-form-row">
+            <FormSelect
+              label="Municipio"
+              required
+              value={order.municipioId}
+              onChange={(v) => setField("municipioId", v)}
+              onBlur={() => handleBlur("municipioId")}
+              options={municipioOptions}
+              placeholder="Selecciona un municipio"
+              error={errors.municipioId}
+            />
+            <FormTextField
+              label="Costo domicilio"
+              value={formatPrice(shippingCost)}
+              readOnly
+              placeholder="—"
             />
           </div>
 
@@ -545,25 +550,6 @@ export default function OrderFormModal({
               onBlur={() => handleBlur("recipientPhone")}
               placeholder="Ej. 300 123 4567"
               error={errors.recipientPhone}
-            />
-          </div>
-
-          <div className="order-form-row">
-            <FormSelect
-              label="Municipio"
-              required
-              value={order.municipioId}
-              onChange={(v) => setField("municipioId", v)}
-              onBlur={() => handleBlur("municipioId")}
-              options={municipioOptions}
-              placeholder="Selecciona un municipio"
-              error={errors.municipioId}
-            />
-            <FormTextField
-              label="Costo domicilio"
-              value={formatPrice(shippingCost)}
-              readOnly
-              placeholder="—"
             />
           </div>
 
@@ -610,16 +596,6 @@ export default function OrderFormModal({
             errors.lineas && <div className="form-error">{errors.lineas}</div>
           )}
 
-          <FormTextField
-            label="Mensaje para la tarjeta del pedido"
-            value={order.cardMessage}
-            onChange={(v) => setField("cardMessage", v)}
-            onBlur={() => handleBlur("cardMessage")}
-            multiline
-            minRows={2}
-            placeholder="Una sola tarjeta para todo el pedido, no por producto..."
-            error={errors.cardMessage}
-          />
         </div>
 
         {/* SECCIÓN 3: PAGO Y COMPROBANTE */}

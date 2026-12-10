@@ -1,5 +1,4 @@
 // src/features/catalog/components/ColorSelector.jsx
-import React from "react";
 import { ToggleButtonGroup, ToggleButton } from "@mui/material";
 import "./ColorSelector.css";
 

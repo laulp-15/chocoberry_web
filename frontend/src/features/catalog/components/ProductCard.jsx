@@ -9,7 +9,7 @@ import "./ProductCard.css";
  * (lo calcula el catálogo a partir de /api/catalogo/presentaciones); el precio
  * real se define en el detalle según la cantidad elegida.
  * La personalización (cantidad, color, mensajes) solo se hace desde el
- * detalle del producto, por eso esta tarjeta solo tiene "Ver Detalle".
+ * detalle del producto, por eso esta tarjeta solo tiene "Comprar".
  *
  * @param {object} props
  * @param {object} props.product - { name, catLabel, desc, image }
@@ -17,7 +17,7 @@ import "./ProductCard.css";
  * @param {(product: object) => void} [props.onViewDetail]
  */
 export default function ProductCard({ product, minPrice = 0, onViewDetail }) {
-  const { name, catLabel, desc, image } = product;
+  const { name, image } = product;
 
   return (
     <div className="product-card">
@@ -29,9 +29,7 @@ export default function ProductCard({ product, minPrice = 0, onViewDetail }) {
         )}
       </div>
       <div className="product-body">
-        <div className="product-category">{catLabel}</div>
         <div className="product-name">{name}</div>
-        <div className="product-desc">{desc}</div>
         {minPrice > 0 && (
           <div className="product-price">Desde {formatPrice(minPrice)}</div>
         )}
@@ -43,7 +41,7 @@ export default function ProductCard({ product, minPrice = 0, onViewDetail }) {
             fullWidth
             onClick={() => onViewDetail?.(product)}
           >
-            Ver más
+            Comprar
             <i className="fa-solid fa-arrow-right" />
           </Button>
         </div>

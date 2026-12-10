@@ -1,5 +1,4 @@
 // src/features/about/components/RegalarEsTransmitir.jsx
-import React from "react";
 import useScrollReveal from "../hooks/useScrollReveal";
 import "./RegalarEsTransmitir.css";
 

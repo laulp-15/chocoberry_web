@@ -1,5 +1,4 @@
 // src/shared/components/KpiCard.jsx
-import React from "react";
 import "./KpiCard.css";
 
 /**

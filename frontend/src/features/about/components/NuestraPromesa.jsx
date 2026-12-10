@@ -1,5 +1,4 @@
 // src/features/about/components/NuestraPromesa.jsx
-import React from "react";
 import useScrollReveal from "../hooks/useScrollReveal";
 import "./NuestraPromesa.css";
 

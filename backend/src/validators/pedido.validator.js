@@ -2,6 +2,7 @@
 // Esquemas de validación del módulo de pedidos. Los precios NUNCA llegan del
 // cliente: se calculan en el service con los datos de la BD.
 import { z } from 'zod';
+import { limiteField, paginaField } from './paginacion.validator.js';
 
 const vacioAUndefined = (valor) => (valor === '' || valor === null ? undefined : valor);
 
@@ -55,6 +56,23 @@ const mensajeField = (maximo, etiqueta) =>
     .max(maximo, `${etiqueta} no puede superar los ${maximo} caracteres.`)
     .optional();
 
+/** Cuenta caracteres visibles ignorando los espacios en blanco. */
+const contarCaracteresSinEspacios = (texto) =>
+  Array.from(String(texto ?? '').replace(/\s/g, '')).length;
+
+/**
+ * El mensaje de tarjeta de cada línea no depende de la cantidad de fresas:
+ * solo limita a 255 caracteres sin contar espacios.
+ */
+const mensajeTarjetaField = z
+  .string()
+  .trim()
+  .refine(
+    (valor) => contarCaracteresSinEspacios(valor) <= 255,
+    'El mensaje de la tarjeta no puede superar los 255 caracteres sin contar espacios.'
+  )
+  .optional();
+
 /**
  * Una línea de pedido. En creación el `id` no se usa; al actualizar identifica
  * una línea existente para conservar su precio histórico.
@@ -71,7 +89,8 @@ const lineaPedidoSchema = z.object({
     .int('La cantidad de productos debe ser un número entero.')
     .positive('La cantidad de productos debe ser mayor que cero.')
     .max(100, 'La cantidad de productos es demasiado alta.'),
-  mensajePersonalizado: mensajeField(255, 'El mensaje personalizado'),
+  letrasFresas: mensajeField(255, 'Las letras para las fresas'),
+  mensajeTarjeta: mensajeTarjetaField,
   idColorGlaseado: enteroPositivo('El color del glaseado es obligatorio.'),
 });
 
@@ -96,7 +115,6 @@ const lineasField = z.preprocess((valor) => {
   .max(50, 'El pedido no puede tener más de 50 líneas.'));
 
 export const crearPedidoSchema = z.object({
-  mensajeTarjeta: mensajeField(255, 'El mensaje de la tarjeta'),
   fechaEntrega: fechaEntregaField,
   direccion: z
     .string({ required_error: 'La dirección es obligatoria.' })
@@ -120,7 +138,6 @@ export const crearPedidoSchema = z.object({
 // llega `lineas`, se interpreta como la lista completa resultante del pedido y
 // reemplaza a las líneas anteriores. Cada línea existente envía su `id`.
 export const actualizarPedidoSchema = z.object({
-  mensajeTarjeta: mensajeField(255, 'El mensaje de la tarjeta'),
   fechaEntrega: fechaEntregaField.optional(),
   direccion: z.string().trim().min(5, 'La dirección es demasiado corta.').max(200).optional(),
   idMunicipio: idOpcional('El municipio debe ser un id numérico.'),
@@ -159,6 +176,12 @@ export const registrarEntregaSchema = z.object({
   observacionesEntrega: mensajeField(255, 'Las observaciones de entrega'),
 });
 
+const ordenPedidoField = z
+  .enum(['creacion', 'entrega_activa', 'entrega', 'cancelacion'], {
+    invalid_type_error: 'El orden indicado no es válido.',
+  })
+  .optional();
+
 export const filtrosPedidoSchema = z.object({
   estado: z.string().trim().optional(),
   idEstado: idOpcional('El estado debe ser un id numérico.'),
@@ -167,4 +190,7 @@ export const filtrosPedidoSchema = z.object({
   cliente: z.string().trim().optional(),
   fechaDesde: fechaFiltroField,
   fechaHasta: fechaFiltroField,
+  page: paginaField,
+  limit: limiteField,
+  orden: ordenPedidoField,
 });

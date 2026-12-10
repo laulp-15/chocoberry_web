@@ -13,12 +13,16 @@ import productoRoutes from './producto.routes.js';
 import presentacionRoutes from './presentacion.routes.js';
 import catalogoRoutes from './catalogo.routes.js';
 import pedidoRoutes from './pedido.routes.js';
+import carritoRoutes from './carrito.routes.js';
+import quickpyRoutes from './quickpy.routes.js';
+import recordatorioRoutes from './recordatorio.routes.js';
 import comprobanteRoutes from './comprobante.routes.js';
 import ventaRoutes from './venta.routes.js';
 import resenaRoutes from './resena.routes.js';
 import dashboardRoutes from './dashboard.routes.js';
 import municipioRoutes from './municipio.routes.js';
 import colorGlaseadoRoutes from './colorGlaseado.routes.js';
+import capacidadRoutes from './capacidad.routes.js';
 
 const router = Router();
 
@@ -41,6 +45,11 @@ router.use('/presentaciones', presentacionRoutes);
 router.use('/catalogo', catalogoRoutes);
 // Pedidos (clientes, panel y repartidor).
 router.use('/pedidos', pedidoRoutes);
+// Carrito persistente del usuario autenticado (RF-01).
+router.use('/carrito', carritoRoutes);
+// Servicio QuickPy Cart protegido con clave de servicio.
+router.use('/quickpy', quickpyRoutes);
+router.use('/recordatorios', recordatorioRoutes);
 // Acciones sobre comprobantes de pago existentes.
 router.use('/comprobantes', comprobanteRoutes);
 // Ventas (vista de solo lectura de pedidos confirmados).
@@ -53,6 +62,8 @@ router.use('/dashboard', dashboardRoutes);
 // desde /catalogo/municipios y /catalogo/glaseados.
 router.use('/municipios', municipioRoutes);
 router.use('/glaseados', colorGlaseadoRoutes);
+// Capacidad diaria de producción (panel administrativo).
+router.use('/capacidad', capacidadRoutes);
 
 // ---------------------------------------------------------------------------
 // Módulos pendientes:

@@ -112,6 +112,7 @@ export default function CategoryStrip({
   return (
     <nav
       className="cat-strip"
+      data-reveal
       aria-label="Categorías de productos"
     >
       <div

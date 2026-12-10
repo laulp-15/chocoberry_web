@@ -1,7 +1,6 @@
 
 // src/features/login/components/PasswordStrengthChecklist.jsx
 
-import React from "react";
 
 import { getPasswordChecks } from "../utils/validators";
 

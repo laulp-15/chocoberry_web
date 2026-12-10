@@ -1,6 +1,6 @@
 // src/features/login/components/AuthInput.jsx
 
-import React, { useId, useState } from "react";
+import { useId, useState } from "react";
 import {
   OutlinedInput,
   InputAdornment,

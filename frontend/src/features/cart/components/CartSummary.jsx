@@ -1,4 +1,5 @@
 // src/features/cart/components/CartSummary.jsx
+import { useRef } from "react";
 import { Button } from "@mui/material";
 import { formatPrice } from "../../../shared/utils/formatPrice";
 import {
@@ -17,11 +18,25 @@ export default function CartSummary({ items, onCheckout }) {
     cartItemId: it.cartItemId,
     name: it.name,
     units: it.units,
+    letrasFresas: it.letrasFresas,
+    mensajeTarjeta: it.mensajeTarjeta,
     total: Number(it.unitPrice ?? 0) * it.units,
   }));
 
   const total = lines.reduce((sum, line) => sum + line.total, 0);
   const excedeLimite = excedeLimiteCarrito(items);
+  const warningRef = useRef(null);
+
+  const handleCheckoutClick = () => {
+    if (excedeLimite) {
+      warningRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+      return;
+    }
+    onCheckout?.();
+  };
 
   return (
     <div className="cart-summary">
@@ -32,6 +47,16 @@ export default function CartSummary({ items, onCheckout }) {
           <div key={line.cartItemId} className="cart-summary-line">
             <span className="cart-summary-line-name">
               {line.name} <span className="cart-summary-line-units">x{line.units}</span>
+              {line.letrasFresas && (
+                <span className="cart-summary-line-note">
+                  Letras: “{line.letrasFresas}”
+                </span>
+              )}
+              {line.mensajeTarjeta && (
+                <span className="cart-summary-line-note">
+                  Tarjeta: “{line.mensajeTarjeta}”
+                </span>
+              )}
             </span>
             <span className="cart-summary-line-price">{formatPrice(line.total)}</span>
           </div>
@@ -46,7 +71,7 @@ export default function CartSummary({ items, onCheckout }) {
       </div>
 
       {excedeLimite && (
-        <div className="cart-summary-warning" role="alert">
+        <div className="cart-summary-warning" role="alert" ref={warningRef}>
           <i className="fa-solid fa-circle-exclamation" aria-hidden="true" />
           <span>{mensajeLimiteCarrito()}</span>
         </div>
@@ -57,8 +82,8 @@ export default function CartSummary({ items, onCheckout }) {
         variant="contained"
         disableRipple
         fullWidth
-        disabled={excedeLimite}
-        onClick={onCheckout}
+        aria-disabled={excedeLimite || undefined}
+        onClick={handleCheckoutClick}
       >
         Continuar compra
       </Button>

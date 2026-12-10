@@ -7,9 +7,8 @@ import { Link, useNavigate } from "react-router-dom";
 
 import AuthLayout from "../components/AuthLayout";
 import AuthInput from "../components/AuthInput";
-import GoogleButton from "../components/GoogleButton";
-
-import Navbar from "../../../shared/components/Navbar";
+// import GoogleButton from "../components/GoogleButton"; // Oculto temporalmente (SSO no conectado). Descomentar para reactivar.
+import MoltenMetal from "../components/MoltenMetal";
 
 import { useAuth } from "../hooks/useAuth";
 
@@ -29,6 +28,7 @@ import {
 import { DOC_TYPE_OPTIONS } from "../../../shared/utils/documentTypes";
 import { POLICY_DOCS } from "../../../shared/utils/policyDocs";
 
+const REGISTER_DOC_TYPE_OPTIONS = DOC_TYPE_OPTIONS.filter((o) => o.value !== "TI");
 const TERMS_DOCUMENT = POLICY_DOCS.find((doc) => doc.id === "politica");
 const PRIVACY_DOCUMENT = POLICY_DOCS.find((doc) => doc.id === "aviso");
 
@@ -98,6 +98,7 @@ export default function RegisterPage() {
     password: "",
     confirmPassword: "",
     acceptTerms: false,
+    acceptReminders: false,
   });
 
   // ============================================================
@@ -328,15 +329,22 @@ export default function RegisterPage() {
   const allValid = passwordRequirements.every((req) => req.valid);
 
   return (
-    <>
-      <Navbar />
-
-      <AuthLayout
-        variant="split"
-        wide
-        image="/img/Login/login.jpeg"
-        imageAlt="Caja de fresas cubiertas de chocolate Chocoberry"
-        visualTitle="Crea momentos dulces."
+    <AuthLayout
+      noNavbar
+      variant="split"
+      wide
+      visualEffect={
+        <MoltenMetal
+          colors={["#471C26", "#E63946", "#FAD2E1"]}
+          coreColor="#FFF7FA"
+          backgroundColor="#471C26"
+          brightness={1.3}
+          haze={0.75}
+          speed={0.35}
+          dpr={1.5}
+        />
+      }
+      visualTitle="Crea momentos dulces."
         title="¡Regístrate!"
         subtitle="Completa tus datos para comenzar"
         footer={
@@ -372,7 +380,7 @@ export default function RegisterPage() {
               name="docType"
               icon="id-card"
               placeholder="Selecciona el tipo"
-              options={DOC_TYPE_OPTIONS}
+              options={REGISTER_DOC_TYPE_OPTIONS}
               value={form.docType}
               onChange={(value) => updateField("docType", value)}
               onBlur={() => handleBlur("docType")}
@@ -577,6 +585,23 @@ export default function RegisterPage() {
             )}
           </div>
 
+          {/* RECORDATORIOS (opcional) */}
+          <div className="auth-terms-group">
+            <label className="auth-checkbox-row">
+              <input
+                type="checkbox"
+                checked={form.acceptReminders}
+                onChange={(e) =>
+                  updateField("acceptReminders", e.target.checked)
+                }
+                disabled={isDisabled}
+              />
+              <span>
+                Acepto recibir recordatorios de mi carrito por correo
+              </span>
+            </label>
+          </div>
+
           {/* BOTÓN DE REGISTRO */}
           <button
             type="submit"
@@ -591,17 +616,16 @@ export default function RegisterPage() {
 
           </button>
 
-          {/* DIVIDER */}
+          {/* Botón de Google oculto temporalmente (SSO no conectado). Descomentar para reactivar.
           <div className="auth-divider">
             <span>o continúa con</span>
           </div>
 
-          {/* BOTÓN GOOGLE */}
           <div className="auth-register-google">
             <GoogleButton disabled={isDisabled} />
           </div>
+          */}
         </form>
       </AuthLayout>
-    </>
   );
 }

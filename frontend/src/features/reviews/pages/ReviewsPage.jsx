@@ -70,11 +70,9 @@ export default function ReviewsPage() {
         
         {/* ENCABEZADO DESTACADO */}
         <header className="reviews-hero">
-          <div className="hero-badge">
-            <i className="fa-solid fa-wand-magic-sparkles" aria-hidden="true" />
-            <span>Voces de ChocoBerry</span>
-          </div>
-          <h1>Historias que nos <span className="highlight-text">Endulzan</span></h1>
+          <h1>
+            Historias de <span className="highlight-text">Nuestros Clientes</span>
+          </h1>
           <p className="hero-subtitle">
             Descubre por qué nuestros clientes eligen ChocoBerry para regalar amor y momentos inolvidables en Medellín.
           </p>
@@ -104,8 +102,9 @@ export default function ReviewsPage() {
                     return (
                       <i
                         key={star}
-                        className={icon}
-                        style={{ color: '#F49B05', fontSize: '1.1rem' }}
+                        className={`${icon} hero-star${
+                          icon === "fa-regular fa-star" ? " is-empty" : ""
+                        }`}
                         aria-hidden="true"
                       />
                     );
@@ -130,19 +129,12 @@ export default function ReviewsPage() {
         <main className="reviews-content">
           
           {/* BARRA DE FILTROS POR ESTRELLAS */}
-          <div className="reviews-filter-bar" style={{ display: 'flex', gap: '0.5rem', marginBottom: '2rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+          <div className="reviews-filter-bar" role="group" aria-label="Filtrar reseñas por estrellas">
             <button
+              type="button"
+              className={`reviews-filter-chip${selectedRating === null ? " is-active" : ""}`}
+              aria-pressed={selectedRating === null}
               onClick={() => setSelectedRating(null)}
-              style={{
-                padding: '0.5rem 1rem',
-                borderRadius: '20px',
-                border: '1px solid #7A3245',
-                backgroundColor: selectedRating === null ? '#7A3245' : 'transparent',
-                color: selectedRating === null ? '#fff' : '#7A3245',
-                cursor: 'pointer',
-                fontWeight: '600',
-                transition: 'all 0.2s'
-              }}
             >
               Todas
             </button>
@@ -150,23 +142,13 @@ export default function ReviewsPage() {
             {[5, 4, 3, 2, 1].map((star) => (
               <button
                 key={star}
+                type="button"
+                className={`reviews-filter-chip${selectedRating === star ? " is-active" : ""}`}
+                aria-pressed={selectedRating === star}
                 onClick={() => setSelectedRating(star)}
-                style={{
-                  padding: '0.5rem 1rem',
-                  borderRadius: '20px',
-                  border: '1px solid #7A3245',
-                  backgroundColor: selectedRating === star ? '#7A3245' : 'transparent',
-                  color: selectedRating === star ? '#fff' : '#7A3245',
-                  cursor: 'pointer',
-                  fontWeight: '600',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.3rem',
-                  transition: 'all 0.2s'
-                }}
               >
                 <span>{star}</span>
-                <i className="fa-solid fa-star" style={{ color: selectedRating === star ? '#F49B05' : '#F49B05', fontSize: '0.9rem' }} />
+                <i className="fa-solid fa-star reviews-filter-star" aria-hidden="true" />
               </button>
             ))}
           </div>
@@ -179,8 +161,7 @@ export default function ReviewsPage() {
           ) : error ? (
             <div className="empty-state">
               <i
-                className="fa-solid fa-triangle-exclamation"
-                style={{ fontSize: '3rem', color: '#7A3245' }}
+                className="fa-solid fa-triangle-exclamation state-icon"
                 aria-hidden="true"
               />
               <h3>No pudimos cargar las reseñas</h3>
@@ -192,10 +173,9 @@ export default function ReviewsPage() {
             </div>
           ) : filteredReviews.length === 0 ? (
             <div className="empty-state">
-              <i 
-                className="fa-solid fa-handshake-angle" 
-                style={{ fontSize: '3rem', color: '#7A3245' }} 
-                aria-hidden="true" 
+              <i
+                className="fa-solid fa-handshake-angle state-icon"
+                aria-hidden="true"
               />
               <h3>
                 {reviews.length === 0
@@ -210,8 +190,8 @@ export default function ReviewsPage() {
             </div>
           ) : (
             <div className="reviews-grid">
-              {filteredReviews.map((item) => (
-                <ReviewCard key={item.id} review={item} />
+              {filteredReviews.map((item, index) => (
+                <ReviewCard key={item.id} review={item} index={index} />
               ))}
             </div>
           )}

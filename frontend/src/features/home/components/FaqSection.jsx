@@ -10,6 +10,7 @@ export default function FaqSection() {
     <section
       className="faq"
       id="preguntas-frecuentes"
+      data-reveal
       aria-labelledby="faq-title"
     >
       <div className="home-head">

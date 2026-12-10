@@ -3,7 +3,6 @@
 // con los productos activos completos que consume la tienda.
 import * as dashboardModel from '../models/dashboard.model.js';
 import * as productoService from './producto.service.js';
-import { ESTADOS_VENTA } from './venta.service.js';
 
 const LIMITE_MAS_VENDIDOS = 4;
 
@@ -13,7 +12,6 @@ const LIMITE_MAS_VENDIDOS = 4;
  */
 export async function listarMasVendidos() {
   const ranking = await dashboardModel.topProductos({
-    estados: ESTADOS_VENTA,
     limite: LIMITE_MAS_VENDIDOS,
     soloActivos: true,
   });

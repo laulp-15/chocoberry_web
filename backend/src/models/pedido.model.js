@@ -6,9 +6,17 @@ import { query, withTransaction } from '../config/db.js';
 import * as comprobantePagoModel from './comprobantePago.model.js';
 import * as productoPedidoModel from './productoPedido.model.js';
 
+/** Ejecuta con la conexión de una transacción cuando se recibe. */
+async function ejecutar(sql, params = [], conexion = null) {
+  if (conexion) {
+    const [filas] = await conexion.execute(sql, params);
+    return filas;
+  }
+  return query(sql, params);
+}
+
 // Columnas de cabecera que se pueden actualizar (lista blanca).
 const CAMPOS_ACTUALIZABLES = [
-  'mensaje_tarjeta',
   'fecha_entrega',
   'direccion',
   'precio_domicilio',
@@ -25,16 +33,30 @@ const CAMPOS_ENTREGA = [
   'evidencia_public_id',
 ];
 
-const SELECT_BASE = `SELECT p.*, e.nombre AS estado, m.nombre AS municipio,
-                            u.nombres, u.apellidos, u.correo, u.telefono,
-                            u.tipo_documento, u.numero_documento
-                       FROM pedido p
+const FROM_BASE = `FROM pedido p
                        JOIN estadosPedido e ON e.id = p.id_estado
                        JOIN municipio m ON m.id = p.id_municipio
                        JOIN usuario u ON u.id = p.id_usuario`;
 
-/** Lista pedidos con filtros opcionales (todos aplicados con parámetros). */
-export async function listar({
+const SELECT_BASE = `SELECT p.*, e.nombre AS estado, m.nombre AS municipio,
+                            u.nombres, u.apellidos, u.correo, u.telefono,
+                            u.tipo_documento, u.numero_documento
+                       ${FROM_BASE}`;
+
+const ORDENES = {
+  creacion: 'p.fecha DESC, p.id DESC',
+  entrega: 'p.fecha_entrega IS NULL, p.fecha_entrega DESC, p.fecha DESC, p.id DESC',
+  cancelacion:
+    'p.fecha_cancelacion IS NULL, p.fecha_cancelacion DESC, p.fecha DESC, p.id DESC',
+  entrega_activa: `p.fecha_entrega IS NULL,
+                   (p.fecha_entrega < CURDATE()) DESC,
+                   CASE WHEN p.fecha_entrega < CURDATE() THEN p.fecha_entrega END DESC,
+                   CASE WHEN p.fecha_entrega >= CURDATE() THEN p.fecha_entrega END ASC,
+                   p.fecha DESC, p.id DESC`,
+};
+
+/** Construye el WHERE compartido por listados y conteos. */
+function construirFiltros({
   estado,
   estados,
   idEstado,
@@ -76,12 +98,22 @@ export async function listar({
 
   if (cliente) {
     const like = `%${cliente}%`;
-    where.push(
-      `(u.nombres LIKE ? OR u.apellidos LIKE ?
-        OR CONCAT(u.nombres, ' ', u.apellidos) LIKE ?
-        OR u.numero_documento LIKE ? OR u.correo LIKE ?)`
-    );
+    const condiciones = [
+      'u.nombres LIKE ?',
+      'u.apellidos LIKE ?',
+      "CONCAT(u.nombres, ' ', u.apellidos) LIKE ?",
+      'u.numero_documento LIKE ?',
+      'u.correo LIKE ?',
+    ];
     params.push(like, like, like, like, like);
+
+    const idTexto = String(cliente).trim().replace(/^#/, '');
+    if (/^\d+$/.test(idTexto) && Number.isSafeInteger(Number(idTexto))) {
+      condiciones.push('p.id = ?');
+      params.push(Number(idTexto));
+    }
+
+    where.push(`(${condiciones.join(' OR ')})`);
   }
 
   if (fechaDesde) {
@@ -94,15 +126,63 @@ export async function listar({
     params.push(`${fechaHasta} 23:59:59`);
   }
 
-  // Orden de llegada: fecha de creación (no fecha_entrega). El id desempata
-  // los pedidos creados dentro del mismo segundo.
-  const sql = `${SELECT_BASE}${where.length ? ` WHERE ${where.join(' AND ')}` : ''}
-               ORDER BY p.fecha DESC, p.id DESC`;
-  return query(sql, params);
+  return {
+    whereSql: where.length ? ` WHERE ${where.join(' AND ')}` : '',
+    params,
+  };
 }
 
-export async function buscarPorId(id) {
-  const rows = await query(`${SELECT_BASE} WHERE p.id = ? LIMIT 1`, [id]);
+/**
+ * Lista pedidos con filtros opcionales. Agrega LIMIT/OFFSET solo cuando se
+ * reciben `page` y `limit`.
+ */
+export async function listar(filtros = {}) {
+  const { page, limit, orden, ...resto } = filtros;
+  const { whereSql, params } = construirFiltros(resto);
+  const ordenSql = ORDENES[orden] ?? ORDENES.creacion;
+  const paginado = Number.isInteger(page) && Number.isInteger(limit);
+
+  let sql = `${SELECT_BASE}${whereSql} ORDER BY ${ordenSql}`;
+  const paramsSql = [...params];
+
+  if (paginado) {
+    sql += ' LIMIT ? OFFSET ?';
+    paramsSql.push(limit, (page - 1) * limit);
+  }
+
+  return query(sql, paramsSql);
+}
+
+/** Cuenta pedidos usando exactamente los mismos filtros del listado. */
+export async function contar(filtros = {}) {
+  const { page, limit, orden, ...resto } = filtros;
+  const { whereSql, params } = construirFiltros(resto);
+  const filas = await query(
+    `SELECT COUNT(*) AS total ${FROM_BASE}${whereSql}`,
+    params
+  );
+  return Number(filas[0]?.total ?? 0);
+}
+
+/** Cuenta pedidos por estado con los filtros recibidos. */
+export async function contarPorEstado(filtros = {}) {
+  const { page, limit, orden, ...resto } = filtros;
+  const { whereSql, params } = construirFiltros(resto);
+  const filas = await query(
+    `SELECT e.nombre AS estado, COUNT(*) AS total
+       ${FROM_BASE}${whereSql}
+      GROUP BY e.id, e.nombre`,
+    params
+  );
+
+  return filas.reduce((conteos, fila) => {
+    conteos[fila.estado] = Number(fila.total);
+    return conteos;
+  }, {});
+}
+
+export async function buscarPorId(id, conexion = null) {
+  const rows = await ejecutar(`${SELECT_BASE} WHERE p.id = ? LIMIT 1`, [id], conexion);
   return rows[0] ?? null;
 }
 
@@ -110,43 +190,51 @@ export async function buscarPorId(id) {
  * Inserta la cabecera, sus líneas y, si existe, el comprobante inicial en una
  * sola transacción. Devuelve el id del pedido creado.
  */
-export async function crearConLineas({ pedido, lineas, comprobante }) {
-  return withTransaction(async (conexion) => {
-    const [resultado] = await conexion.execute(
-      `INSERT INTO pedido
-         (mensaje_tarjeta, fecha_entrega, direccion, precio_domicilio,
-          nombre_receptor, telefono_receptor, instrucciones_entrega,
-          id_usuario, id_estado, id_municipio)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        pedido.mensaje_tarjeta ?? null,
-        pedido.fecha_entrega,
-        pedido.direccion,
-        pedido.precio_domicilio,
-        pedido.nombre_receptor,
-        pedido.telefono_receptor,
-        pedido.instrucciones_entrega ?? null,
-        pedido.id_usuario,
-        pedido.id_estado,
-        pedido.id_municipio,
-      ]
-    );
+async function insertarConLineas(conexion, { pedido, lineas, comprobante }) {
+  const [resultado] = await conexion.execute(
+    `INSERT INTO pedido
+       (fecha_entrega, direccion, precio_domicilio,
+        nombre_receptor, telefono_receptor, instrucciones_entrega,
+        id_usuario, id_estado, id_municipio)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      pedido.fecha_entrega,
+      pedido.direccion,
+      pedido.precio_domicilio,
+      pedido.nombre_receptor,
+      pedido.telefono_receptor,
+      pedido.instrucciones_entrega ?? null,
+      pedido.id_usuario,
+      pedido.id_estado,
+      pedido.id_municipio,
+    ]
+  );
 
-    const idPedido = resultado.insertId;
-    await productoPedidoModel.insertarLineas(conexion, idPedido, lineas);
+  const idPedido = resultado.insertId;
+  await productoPedidoModel.insertarLineas(conexion, idPedido, lineas);
 
-    if (comprobante) {
-      await comprobantePagoModel.crear(conexion, {
-        url: comprobante.url,
-        publicId: comprobante.public_id ?? null,
-        idPedido,
-        idEstado: comprobante.id_estado,
-        monto: comprobante.monto ?? null,
-      });
-    }
+  let idComprobante = null;
+  if (comprobante) {
+    idComprobante = await comprobantePagoModel.crear(conexion, {
+      url: comprobante.url,
+      publicId: comprobante.public_id ?? null,
+      idPedido,
+      idEstado: comprobante.id_estado,
+      monto: comprobante.monto ?? null,
+      aprobado: comprobante.aprobado ?? false,
+    });
+  }
 
-    return idPedido;
-  });
+  return { id: idPedido, idComprobante };
+}
+
+export async function crearConLineas({ pedido, lineas, comprobante }, conexion = null) {
+  if (conexion) {
+    return insertarConLineas(conexion, { pedido, lineas, comprobante });
+  }
+  return withTransaction((conn) =>
+    insertarConLineas(conn, { pedido, lineas, comprobante })
+  );
 }
 
 /** Construye el SET dinámico de la cabecera con la lista blanca de columnas. */
@@ -165,37 +253,44 @@ function construirAsignaciones(campos) {
 }
 
 /** Actualiza solo las columnas de cabecera presentes en `campos`. */
-export async function actualizar(id, campos) {
+export async function actualizar(id, campos, conexion = null) {
   const { asignaciones, valores } = construirAsignaciones(campos);
 
-  if (asignaciones.length === 0) return buscarPorId(id);
+  if (asignaciones.length === 0) return buscarPorId(id, conexion);
 
   valores.push(id);
-  await query(`UPDATE pedido SET ${asignaciones.join(', ')} WHERE id = ?`, valores);
-  return buscarPorId(id);
+  await ejecutar(
+    `UPDATE pedido SET ${asignaciones.join(', ')} WHERE id = ?`,
+    valores,
+    conexion
+  );
+  return buscarPorId(id, conexion);
 }
 
 /**
  * Actualiza la cabecera y reemplaza todas las líneas en una sola transacción.
  * Las líneas recibidas ya vienen validadas y con sus precios resueltos.
  */
-export async function actualizarConLineas(id, campos, lineas) {
-  return withTransaction(async (conexion) => {
-    const { asignaciones, valores } = construirAsignaciones(campos);
+async function reemplazarLineas(conexion, id, campos, lineas) {
+  const { asignaciones, valores } = construirAsignaciones(campos);
 
-    if (asignaciones.length > 0) {
-      valores.push(id);
-      await conexion.execute(
-        `UPDATE pedido SET ${asignaciones.join(', ')} WHERE id = ?`,
-        valores
-      );
-    }
+  if (asignaciones.length > 0) {
+    valores.push(id);
+    await conexion.execute(
+      `UPDATE pedido SET ${asignaciones.join(', ')} WHERE id = ?`,
+      valores
+    );
+  }
 
-    await productoPedidoModel.eliminarPorPedido(conexion, id);
-    await productoPedidoModel.insertarLineas(conexion, id, lineas);
+  await productoPedidoModel.eliminarPorPedido(conexion, id);
+  await productoPedidoModel.insertarLineas(conexion, id, lineas);
 
-    return id;
-  });
+  return id;
+}
+
+export async function actualizarConLineas(id, campos, lineas, conexion = null) {
+  if (conexion) return reemplazarLineas(conexion, id, campos, lineas);
+  return withTransaction((conn) => reemplazarLineas(conn, id, campos, lineas));
 }
 
 /** Actualiza la evidencia/observaciones de entrega. */
@@ -235,12 +330,13 @@ export async function cambiarEstado(
 }
 
 /** Actualiza la fecha de entrega y devuelve el pedido a Despachado. */
-export async function reprogramarEntrega(id, fechaEntrega, idEstado) {
-  await query(
+export async function reprogramarEntrega(id, fechaEntrega, idEstado, conexion = null) {
+  await ejecutar(
     'UPDATE pedido SET fecha_entrega = ?, id_estado = ?, observaciones_entrega = NULL WHERE id = ?',
-    [fechaEntrega, idEstado, id]
+    [fechaEntrega, idEstado, id],
+    conexion
   );
-  return buscarPorId(id);
+  return buscarPorId(id, conexion);
 }
 
 /** Pasa el pedido a Rechazado y guarda el motivo. */

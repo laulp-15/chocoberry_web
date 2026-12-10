@@ -1,6 +1,7 @@
 // src/features/cart/pages/CartPage.jsx
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { useAuth } from "../../login/hooks/useAuth";
 import { useCart } from "../hooks/UseCart";
 import CartItemCard from "../components/CartItemCard";
 import CartSummary from "../components/CartSummary";
@@ -16,19 +17,51 @@ import "./CartPage.css";
 export default function CartPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { items, removeItem, updateUnits, updateField, clearCart } = useCart();
+  const { user } = useAuth();
+  const {
+    items,
+    removeItem,
+    updateUnits,
+    updateField,
+    clearCart,
+    isLoadingServerCart,
+    cartSyncError,
+  } = useCart();
   const [clearModalOpen, setClearModalOpen] = useState(false);
+  const [loginAlertOpen, setLoginAlertOpen] = useState(false);
+  const [dismissedSyncError, setDismissedSyncError] = useState("");
   const [mergedNotificationOpen, setMergedNotificationOpen] = useState(
     () => Boolean(location.state?.merged)
   );
+
+  const syncErrorOpen = Boolean(cartSyncError) && dismissedSyncError !== cartSyncError;
 
   useEffect(() => {
     if (!location.state?.merged) return;
     navigate(location.pathname, { replace: true, state: {} });
   }, [location.state, location.pathname, navigate]);
 
+  // Sin sesión: se muestra el aviso y se redirige al login, recordando que
+  // debe volver al checkout para conservar los productos del carrito.
+  useEffect(() => {
+    if (!loginAlertOpen) return undefined;
+
+    const timer = setTimeout(() => {
+      navigate("/login", {
+        state: { from: "/carrito/pago" },
+        replace: true,
+      });
+    }, 2500);
+
+    return () => clearTimeout(timer);
+  }, [loginAlertOpen, navigate]);
+
   const handleCheckout = () => {
     if (excedeLimiteCarrito(items)) return;
+    if (!user) {
+      setLoginAlertOpen(true);
+      return;
+    }
     navigate("/carrito/pago");
   };
 
@@ -56,7 +89,13 @@ export default function CartPage() {
           </header>
         )}
 
-        {cantidadProductos === 0 ? (
+        {isLoadingServerCart ? (
+          <div className="cart-empty" role="status" aria-live="polite">
+            <i className="fa-solid fa-spinner fa-spin" />
+            <h2>Cargando tu carrito</h2>
+            <p>Estamos recuperando tus productos guardados.</p>
+          </div>
+        ) : cantidadProductos === 0 ? (
           <div className="cart-empty">
             <i className="fa-solid fa-cart-plus" />
 
@@ -78,6 +117,18 @@ export default function CartPage() {
         ) : (
           <div className="row">
             <div className="col-12 col-lg-8">
+              <div className="cart-reminder" role="note">
+                <i
+                  className="fa-solid fa-circle-exclamation cart-reminder-icon"
+                  aria-hidden="true"
+                />
+                <p className="cart-reminder-text">
+                  <strong>¡Recuerda!</strong> Si no personalizas las letras de
+                  tus fresas, recibirás el diseño original de la imagen de
+                  referencia.
+                </p>
+              </div>
+
               {items.map((item) => (
                 <CartItemCard
                   key={item.cartItemId}
@@ -129,6 +180,20 @@ export default function CartPage() {
         open={mergedNotificationOpen}
         onClose={() => setMergedNotificationOpen(false)}
         message="El producto ya estaba en el carrito. Se ha añadido una cantidad más."
+      />
+
+      <CartNotification
+        open={loginAlertOpen}
+        onClose={() => setLoginAlertOpen(false)}
+        variant="warning"
+        message="Debes iniciar sesión o registrarte para continuar con tu pedido. Redirigiendo..."
+      />
+
+      <CartNotification
+        open={syncErrorOpen}
+        onClose={() => setDismissedSyncError(cartSyncError)}
+        variant="warning"
+        message={cartSyncError || "No se pudo sincronizar tu carrito. Inténtalo de nuevo."}
       />
     </div>
   );

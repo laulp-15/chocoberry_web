@@ -2,6 +2,7 @@
 // Esquemas de validación del módulo de productos.
 import { z } from 'zod';
 import { booleanoFlexible } from './common.validator.js';
+import { limiteField, paginaField } from './paginacion.validator.js';
 
 const nombreField = z
   .string({ required_error: 'El nombre del producto es obligatorio.' })
@@ -12,7 +13,7 @@ const nombreField = z
 const descripcionField = z
   .string()
   .trim()
-  .max(255, 'La descripción no puede superar los 255 caracteres.')
+  .max(1000, 'La descripción no puede superar los 1000 caracteres.')
   .optional();
 
 // Ruta o URL de la imagen. Los archivos subidos (multipart) se resuelven en el
@@ -23,8 +24,9 @@ const imagenField = z
   .max(255, 'La ruta de la imagen no puede superar los 255 caracteres.')
   .optional();
 
-// Máximo de imágenes por producto (coincide con el CHECK de la tabla).
-const MAX_IMAGENES = 4;
+// Máximo de imágenes por producto: una por color de glaseado activo (coincide
+// con el CHECK de la tabla).
+const MAX_IMAGENES = 7;
 
 /**
  * Lista de rutas que puede llegar como arreglo (JSON) o como texto JSON
@@ -53,6 +55,39 @@ const rutasField = z.preprocess(
     .optional()
 );
 
+/**
+ * Color de glaseado de cada imagen, en paralelo a `ordenImagenes`. Puede llegar
+ * como arreglo (JSON) o texto JSON (multipart). `null` representa una imagen
+ * antigua sin color asignado.
+ */
+const coloresImagenesField = z.preprocess(
+  (valor) => {
+    if (typeof valor !== 'string') return valor;
+    const texto = valor.trim();
+    if (!texto) return undefined;
+    try {
+      return JSON.parse(texto);
+    } catch {
+      return valor;
+    }
+  },
+  z
+    .array(
+      z.preprocess(
+        (valor) => (valor === '' || valor === null ? null : valor),
+        z.coerce
+          .number({
+            invalid_type_error: 'El color de la imagen debe ser un id numérico.',
+          })
+          .int('El color de la imagen debe ser un id entero.')
+          .positive('El color de la imagen no es válido.')
+          .nullable()
+      )
+    )
+    .max(MAX_IMAGENES, `Puedes subir hasta ${MAX_IMAGENES} imágenes por producto.`)
+    .optional()
+);
+
 // Acepta el id de la categoría como número o como texto numérico (multipart),
 // y trata la cadena vacía como "no enviado".
 const idCategoriaField = z.preprocess(
@@ -70,6 +105,8 @@ export const filtrosProductoSchema = z.object({
   id_categoria: idCategoriaField,
   categoria: z.string().trim().optional(),
   estado: booleanoFlexible.optional(),
+  page: paginaField,
+  limit: limiteField,
 });
 
 export const crearProductoSchema = z
@@ -79,6 +116,7 @@ export const crearProductoSchema = z
     imagen: imagenField,
     imagenesUrl: rutasField,
     ordenImagenes: rutasField,
+    coloresImagenes: coloresImagenesField,
     estado: booleanoFlexible.optional(),
     idCategoria: idCategoriaField,
     id_categoria: idCategoriaField,
@@ -97,6 +135,7 @@ export const actualizarProductoSchema = z.object({
   imagen: imagenField,
   imagenesUrl: rutasField,
   ordenImagenes: rutasField,
+  coloresImagenes: coloresImagenesField,
   idCategoria: idCategoriaField,
   id_categoria: idCategoriaField,
   categoria: z.string().trim().optional(),

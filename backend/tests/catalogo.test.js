@@ -78,6 +78,43 @@ describe('Módulo de catálogo (categorías, productos y presentaciones)', () =>
       expect(res.status).toBe(200);
       expect(res.body.data.map((c) => c.id)).toContain(categoriaId);
     });
+
+    it('GET /api/categorias sin page ni limit conserva el array completo', async () => {
+      const res = await auth(request(app).get('/api/categorias')).query({ nombre: nombreCategoria });
+
+      expect(res.status).toBe(200);
+      expect(Array.isArray(res.body.data)).toBe(true);
+      expect(res.body.meta).toBeUndefined();
+    });
+
+    it('GET /api/categorias pagina con page y limit', async () => {
+      const res = await auth(request(app).get('/api/categorias')).query({
+        nombre: nombreCategoria,
+        page: 1,
+        limit: 1,
+      });
+
+      expect(res.status).toBe(200);
+      const { data, meta } = res.body.data;
+      expect(data).toHaveLength(1);
+      expect(data[0].id).toBe(categoriaId);
+      expect(meta).toMatchObject({
+        total: 1,
+        page: 1,
+        limit: 1,
+        totalPages: 1,
+      });
+    });
+
+    it('GET /api/categorias rechaza un límite mayor a 50', async () => {
+      const res = await auth(request(app).get('/api/categorias')).query({
+        page: 1,
+        limit: 51,
+      });
+
+      expect(res.status).toBe(422);
+      expect(res.body.errors?.[0]?.campo).toBe('limit');
+    });
   });
 
   describe('Productos', () => {
@@ -107,11 +144,59 @@ describe('Módulo de catálogo (categorías, productos y presentaciones)', () =>
       expect(res.body.message).toContain('al menos una imagen');
     });
 
-    it('POST /api/productos con más de 4 imágenes devuelve 422', async () => {
+    it('POST /api/productos con más de 7 imágenes devuelve 422', async () => {
       const res = await auth(request(app).post('/api/productos')).send({
         nombre: `Demasiadas imágenes ${s}`,
         id_categoria: categoriaId,
-        imagenesUrl: [1, 2, 3, 4, 5].map((n) => `/img/Productos/prueba-${n}.png`),
+        imagenesUrl: [1, 2, 3, 4, 5, 6, 7, 8].map(
+          (n) => `/img/Productos/prueba-${n}.png`
+        ),
+      });
+
+      expect(res.status).toBe(422);
+    });
+
+    it('POST /api/productos asigna una imagen por color de glaseado', async () => {
+      const colores = await query(
+        'SELECT id FROM colorGlaseado ORDER BY id ASC LIMIT 2'
+      );
+      if (colores.length < 2) return;
+
+      const [colorA, colorB] = colores.map((color) => color.id);
+      const res = await auth(request(app).post('/api/productos')).send({
+        nombre: `Producto con colores ${s}`,
+        id_categoria: categoriaId,
+        imagenesUrl: [
+          '/img/Productos/color-a.png',
+          '/img/Productos/color-b.png',
+        ],
+        coloresImagenes: [colorA, colorB],
+      });
+
+      expect(res.status).toBe(201);
+      expect(res.body.data.imagenes.map((imagen) => imagen.idColorGlaseado)).toEqual([
+        colorA,
+        colorB,
+      ]);
+
+      await auth(request(app).delete(`/api/productos/${res.body.data.id}`));
+    });
+
+    it('POST /api/productos rechaza el mismo color en dos imágenes', async () => {
+      const colores = await query(
+        'SELECT id FROM colorGlaseado ORDER BY id ASC LIMIT 1'
+      );
+      if (colores.length === 0) return;
+
+      const color = colores[0].id;
+      const res = await auth(request(app).post('/api/productos')).send({
+        nombre: `Color repetido ${s}`,
+        id_categoria: categoriaId,
+        imagenesUrl: [
+          '/img/Productos/color-dup-a.png',
+          '/img/Productos/color-dup-b.png',
+        ],
+        coloresImagenes: [color, color],
       });
 
       expect(res.status).toBe(422);
@@ -163,6 +248,29 @@ describe('Módulo de catálogo (categorías, productos y presentaciones)', () =>
 
       expect(res.status).toBe(200);
       expect(res.body.data.imagenes).toHaveLength(2);
+    });
+
+    it('PUT /api/productos/:id acepta una descripción de 1000 caracteres', async () => {
+      const descripcion = 'a'.repeat(1000);
+      const res = await auth(request(app).put(`/api/productos/${productoId}`)).send({
+        descripcion,
+      });
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.descripcion).toHaveLength(1000);
+    });
+
+    it('PUT /api/productos/:id rechaza una descripción de más de 1000 caracteres', async () => {
+      const res = await auth(request(app).put(`/api/productos/${productoId}`)).send({
+        descripcion: 'a'.repeat(1001),
+      });
+
+      expect(res.status).toBe(422);
+      expect(res.body.errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ campo: 'descripcion' }),
+        ])
+      );
     });
 
     it('PUT /api/productos/:id rechaza dejar un producto sin imágenes', async () => {
@@ -263,6 +371,43 @@ describe('Módulo de catálogo (categorías, productos y presentaciones)', () =>
       expect(res.body.data[0].id).toBe(productoId);
     });
 
+    it('GET /api/productos sin page ni limit conserva el array completo', async () => {
+      const res = await auth(request(app).get('/api/productos')).query({ nombre: nombreProducto });
+
+      expect(res.status).toBe(200);
+      expect(Array.isArray(res.body.data)).toBe(true);
+      expect(res.body.meta).toBeUndefined();
+    });
+
+    it('GET /api/productos pagina con page y limit', async () => {
+      const res = await auth(request(app).get('/api/productos')).query({
+        nombre: nombreProducto,
+        page: 1,
+        limit: 1,
+      });
+
+      expect(res.status).toBe(200);
+      const { data, meta } = res.body.data;
+      expect(data).toHaveLength(1);
+      expect(data[0].id).toBe(productoId);
+      expect(meta).toMatchObject({
+        total: 1,
+        page: 1,
+        limit: 1,
+        totalPages: 1,
+      });
+    });
+
+    it('GET /api/productos rechaza un límite mayor a 50', async () => {
+      const res = await auth(request(app).get('/api/productos')).query({
+        page: 1,
+        limit: 51,
+      });
+
+      expect(res.status).toBe(422);
+      expect(res.body.errors?.[0]?.campo).toBe('limit');
+    });
+
     it('al eliminar el producto se eliminan sus imágenes', async () => {
       const creado = await auth(request(app).post('/api/productos')).send({
         nombre: `Cascada ${s}`,
@@ -359,6 +504,56 @@ describe('Módulo de catálogo (categorías, productos y presentaciones)', () =>
       expect(res.status).toBe(200);
       expect(res.body.data.precio).toBe(30000);
       expect(res.body.data.estado).toBe(false);
+    });
+
+    it('GET /api/presentaciones sin page ni limit conserva el array completo', async () => {
+      const res = await auth(request(app).get('/api/presentaciones')).query({
+        cantidadFresas: cantidad,
+      });
+
+      expect(res.status).toBe(200);
+      expect(Array.isArray(res.body.data)).toBe(true);
+      expect(res.body.meta).toBeUndefined();
+    });
+
+    it('GET /api/presentaciones pagina con page y limit', async () => {
+      const res = await auth(request(app).get('/api/presentaciones')).query({
+        cantidadFresas: cantidad,
+        page: 1,
+        limit: 1,
+      });
+
+      expect(res.status).toBe(200);
+      const { data, meta } = res.body.data;
+      expect(data).toHaveLength(1);
+      expect(data[0].id).toBe(presentacionId);
+      expect(meta).toMatchObject({
+        total: 1,
+        page: 1,
+        limit: 1,
+        totalPages: 1,
+      });
+    });
+
+    it('GET /api/presentaciones busca por cantidad o precio al paginar', async () => {
+      const res = await auth(request(app).get('/api/presentaciones')).query({
+        buscar: String(cantidad),
+        page: 1,
+        limit: 50,
+      });
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.data.map((p) => p.id)).toContain(presentacionId);
+    });
+
+    it('GET /api/presentaciones rechaza un límite mayor a 50', async () => {
+      const res = await auth(request(app).get('/api/presentaciones')).query({
+        page: 1,
+        limit: 51,
+      });
+
+      expect(res.status).toBe(422);
+      expect(res.body.errors?.[0]?.campo).toBe('limit');
     });
   });
 

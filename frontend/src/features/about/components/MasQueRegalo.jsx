@@ -70,11 +70,6 @@ export default function MasQueRegalo() {
             }`}
           >
             <div className="mr-content">
-              <span className="mr-eyebrow">
-                <i className="fa-solid fa-gift" aria-hidden="true" />
-                <span>Filosofía</span>
-              </span>
-
               <h2 id="mas-regalo-title" className="mr-title">
                 Más que un regalo, una emoción
               </h2>

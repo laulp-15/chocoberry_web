@@ -14,7 +14,7 @@ import DashboardPage from "../features/admin/dashboard/pages/DashboardPage";
 
 import RolesListPage from "../features/admin/roles/pages/RolesListPage";
 
-import { RolesProvider } from "../features/admin/roles/context/RolesContext";
+import { RolesProvider } from "../features/admin/roles/context/RolesContext.jsx";
 
 import CustomersListPage from "../features/admin/customers/pages/CustomersListPage";
 
@@ -25,6 +25,7 @@ import ProductsListPage from "../features/admin/products/pages/ProductsListPage"
 import ReviewsListPage from "../features/admin/admin-reviews/pages/ReviewsListPage";
 
 import OrdersListPage from "../features/admin/orders/pages/OrdersListPage";
+import CapacityPage from "../features/admin/capacity/pages/CapacityPage";
 
 import SalesListPage from "../features/admin/sales/pages/SalesListPage";
 
@@ -110,6 +111,14 @@ export default function AdminRoutes() {
             element={
               <RequirePermission module="Pedidos">
                 <OrdersListPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="pedidos/capacidad"
+            element={
+              <RequirePermission module="Capacidad" actions={["Ver"]}>
+                <CapacityPage />
               </RequirePermission>
             }
           />

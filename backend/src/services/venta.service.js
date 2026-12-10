@@ -1,42 +1,15 @@
 // src/services/venta.service.js
-// Ventas = pedidos confirmados. No existe una tabla `venta`: esta capa expone
-// una vista de solo lectura sobre pedido/productoPedido.
-//
-// Regla de negocio: un pedido es venta cuando está En preparación, Despachado,
-// Entregado o Cancelado. Pendiente y Rechazado no son ventas (el pago todavía
-// no está aprobado).
-import { NotFoundError, UnprocessableEntityError } from '../errors/index.js';
+// Ventas = cierres de pago registrados en la tabla `venta`. Cada fila nace
+// cuando un pedido queda totalmente pagado tras aprobar un comprobante, sin
+// importar el estado del pedido. Un pedido puede tener varias ventas.
+import { NotFoundError } from '../errors/index.js';
 import * as comprobantePagoModel from '../models/comprobantePago.model.js';
-import * as pedidoModel from '../models/pedido.model.js';
 import * as productoPedidoModel from '../models/productoPedido.model.js';
-import { serializarPedido } from '../utils/serializers.js';
-import * as pedidoService from './pedido.service.js';
-
-export const ESTADOS_VENTA = Object.freeze([
-  'En preparación',
-  'Despachado',
-  'Entregado',
-  'Cancelado',
-]);
-
-const ALIAS_ESTADOS_VENTA = {
-  'en preparacion': 'En preparación',
-  despachado: 'Despachado',
-  entregado: 'Entregado',
-  cancelado: 'Cancelado',
-};
-
-function normalizarEstadoVenta(valor) {
-  const clave = String(valor ?? '')
-    .trim()
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[_-]+/g, ' ')
-    .replace(/\s+/g, ' ');
-
-  return ALIAS_ESTADOS_VENTA[clave] ?? null;
-}
+import * as ventaModel from '../models/venta.model.js';
+import { redondear2 } from '../utils/number.js';
+import { construirMeta, leerPaginacion } from '../utils/paginacion.js';
+import { construirFilasPeriodo, determinarAgrupacion } from '../utils/reportes/ventasReporte.js';
+import { serializarVenta } from '../utils/serializers.js';
 
 function agruparPorPedido(filas) {
   const mapa = new Map();
@@ -47,58 +20,155 @@ function agruparPorPedido(filas) {
   return mapa;
 }
 
+function calcularSaldo(resumen) {
+  return Math.max(
+    0,
+    redondear2(Number(resumen?.total ?? 0) - Number(resumen?.pagado ?? 0))
+  );
+}
+
 /**
- * Lista ventas con filtros opcionales. El conjunto siempre queda limitado a
- * los estados de venta, incluso si se filtra por un estado concreto.
+ * Registra una venta cuando el pedido quedó totalmente pagado. El monto es lo
+ * aprobado que aún no se había registrado como venta (incremental) y la fecha
+ * la pone la BD (aprobación que completó el total). Si sigue con saldo no crea
+ * nada. Debe ejecutarse dentro de la transacción que aprobó el comprobante.
+ */
+export async function registrarVentaSiCompleto(conexion, idPedido, idComprobante) {
+  const resumen = await comprobantePagoModel.resumenPago(idPedido, conexion);
+  if (calcularSaldo(resumen) > 0) return null;
+
+  const totalPagado = redondear2(Number(resumen?.pagado ?? 0));
+  const totalVendido = redondear2(
+    await ventaModel.totalVendidoPorPedido(idPedido, conexion)
+  );
+  const monto = redondear2(totalPagado - totalVendido);
+
+  if (monto <= 0) return null;
+
+  return ventaModel.crear(conexion, { idPedido, idComprobante, monto });
+}
+
+/**
+ * Lista ventas con filtros opcionales. No se limita por estado del pedido:
+ * una venta existe desde que el pago se completa, aunque el pedido siga
+ * Pendiente. `estado`, si llega, filtra por el estado actual del pedido.
  */
 export async function listar(filtros = {}) {
-  let estado;
-
-  if (filtros.estado) {
-    estado = normalizarEstadoVenta(filtros.estado);
-    if (!estado) {
-      throw new UnprocessableEntityError(
-        `El estado "${filtros.estado}" no hace parte de Ventas. ` +
-          'Las ventas son pedidos en preparación, despachados, entregados o cancelados.'
-      );
-    }
-  }
-
-  const filas = await pedidoModel.listar({
-    estado,
-    estados: ESTADOS_VENTA,
+  const paginacion = leerPaginacion(filtros);
+  const filtrosBase = {
+    estado: filtros.estado,
     idMunicipio: filtros.idMunicipio,
     idUsuario: filtros.idUsuario,
     cliente: filtros.cliente,
     fechaDesde: filtros.fechaDesde,
     fechaHasta: filtros.fechaHasta,
-  });
+  };
 
-  if (filas.length === 0) return [];
+  let filas;
+  let total = null;
 
-  const ids = filas.map((fila) => fila.id);
-  const [lineas, comprobantes] = await Promise.all([
-    productoPedidoModel.listarPorPedidos(ids),
-    comprobantePagoModel.listarPorPedidos(ids),
-  ]);
-  const mapaLineas = agruparPorPedido(lineas);
-  const mapaComprobantes = agruparPorPedido(comprobantes);
-  return filas.map((fila) =>
-    serializarPedido(
-      fila,
-      mapaLineas.get(fila.id) ?? [],
-      mapaComprobantes.get(fila.id) ?? []
-    )
-  );
-}
-
-/** Detalle de una venta. Devuelve 404 si el pedido existe pero no es venta. */
-export async function obtener(id, usuario) {
-  const pedido = await pedidoService.obtener(id, usuario);
-
-  if (!ESTADOS_VENTA.includes(pedido.estado.nombre)) {
-    throw new NotFoundError('Venta no encontrada.');
+  if (paginacion.paginado) {
+    [filas, total] = await Promise.all([
+      ventaModel.listar({
+        ...filtrosBase,
+        page: paginacion.page,
+        limit: paginacion.limit,
+      }),
+      ventaModel.contar(filtrosBase),
+    ]);
+  } else {
+    filas = await ventaModel.listar(filtrosBase);
   }
 
-  return pedido;
+  let data = [];
+
+  if (filas.length > 0) {
+    const ids = [...new Set(filas.map((fila) => fila.id))];
+    const [lineas, comprobantes, ventas] = await Promise.all([
+      productoPedidoModel.listarPorPedidos(ids),
+      comprobantePagoModel.listarPorPedidos(ids),
+      ventaModel.listarPorPedidos(ids),
+    ]);
+    const mapaLineas = agruparPorPedido(lineas);
+    const mapaComprobantes = agruparPorPedido(comprobantes);
+    const mapaVentas = agruparPorPedido(ventas);
+    data = filas.map((fila) =>
+      serializarVenta(
+        fila,
+        mapaLineas.get(fila.id) ?? [],
+        mapaComprobantes.get(fila.id) ?? [],
+        mapaVentas.get(fila.id) ?? []
+      )
+    );
+  }
+
+  if (!paginacion.paginado) return data;
+
+  return {
+    data,
+    meta: construirMeta({
+      total,
+      page: paginacion.page,
+      limit: paginacion.limit,
+    }),
+  };
+}
+
+/** Detalle de una venta por su propio id. */
+export async function obtener(id) {
+  const fila = await ventaModel.obtenerPorId(id);
+  if (!fila) throw new NotFoundError('Venta no encontrada.');
+
+  const [lineas, comprobantes, ventas] = await Promise.all([
+    productoPedidoModel.listarPorPedido(fila.id),
+    comprobantePagoModel.listarPorPedido(fila.id),
+    ventaModel.listarPorPedido(fila.id),
+  ]);
+
+  return serializarVenta(fila, lineas, comprobantes, ventas);
+}
+
+/**
+ * Datos del reporte de ventas para un rango de fechas de Colombia. El total
+ * suma los montos de las ventas registradas; las canceladas se informan por
+ * separado pero se mantienen (el dinero se recibió y aprobó).
+ */
+export async function obtenerReporte({ desde, hasta }) {
+  const filas = await ventaModel.listarParaReporte({ desde, hasta });
+
+  const totalesPorDia = new Map();
+  let canceladas = 0;
+  let total = 0;
+
+  for (const fila of filas) {
+    const totalVenta = redondear2(Number(fila.total));
+    total += totalVenta;
+
+    if (fila.estado === 'Cancelado') canceladas += 1;
+
+    const acumulado = totalesPorDia.get(fila.fecha) ?? { ventas: 0, total: 0 };
+    acumulado.ventas += 1;
+    acumulado.total = redondear2(acumulado.total + totalVenta);
+    totalesPorDia.set(fila.fecha, acumulado);
+  }
+
+  const agrupacion = determinarAgrupacion(desde, hasta);
+  const periodos = construirFilasPeriodo({
+    desde,
+    hasta,
+    agrupacion,
+    totalesPorDia,
+  });
+
+  return {
+    desde,
+    hasta,
+    agrupacion,
+    resumen: {
+      ventas: filas.length,
+      total: redondear2(total),
+      canceladas,
+    },
+    periodos,
+  };
 }

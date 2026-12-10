@@ -1,5 +1,4 @@
 // src/features/catalog/components/FeatureHighlights.jsx
-import React from "react";
 import "./FeatureHighlights.css";
 
 // Iconos reutilizados del set ya definido en el proyecto (ninguno nuevo):
@@ -8,7 +7,7 @@ const FEATURES = [
   {
     icon: "fa-pen",
     title: "Personalización",
-    desc: "Puedes personalizar el diseño de tu pedido escogiendo el color del glaseado o retirando alguna decoración que no desees.",
+    desc: "Puedes personalizar el diseño de tu pedido escogiendo el color del glaseado.",
   },
   {
     icon: "fa-envelope",

@@ -9,3 +9,16 @@ node_modules/
 # Caché de Vite y artefactos de build
 .vite/
 dist/
+
+# Python (QuickPy Cart)
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Archivos del sistema
+desktop.ini
+Thumbs.db
+.DS_Store

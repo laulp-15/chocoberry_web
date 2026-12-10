@@ -1,5 +1,4 @@
 // src/features/catalog/components/CategoryChips.jsx
-import React from "react";
 import { Chip } from "@mui/material";
 import "./categoryChips.css";
 

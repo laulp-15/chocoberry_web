@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import AuthLayout from "../components/AuthLayout";
 import AuthInput from "../components/AuthInput";
-import Navbar from "../../../shared/components/Navbar";
+import MoltenMetal from "../components/MoltenMetal";
 import { useAuth } from "../hooks/useAuth";
 import { validateEmail } from "../utils/validators";
 
@@ -11,8 +11,8 @@ const RESEND_COOLDOWN = 30;
 
 /**
  * Recuperar contraseña — SOLO pide el correo y solicita el envío del enlace
- * de recuperación. Distinto de "Cambiar contraseña" (ChangePasswordPage),
- * que pide contraseña actual + nueva y requiere sesión iniciada.
+ * de recuperación. Es el único camino para cambiar la contraseña: el perfil
+ * del cliente ya no expone un formulario de cambio.
  */
 export default function ForgotPasswordPage() {
   const { requestPasswordReset } = useAuth();
@@ -20,6 +20,7 @@ export default function ForgotPasswordPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+  const [sentError, setSentError] = useState("");
   const [cooldown, setCooldown] = useState(0);
 
   const timerRef = useRef(null);
@@ -32,29 +33,47 @@ export default function ForgotPasswordPage() {
   }, [cooldown]);
 
   async function handleSubmit(e) {
-    e.preventDefault();
+    e?.preventDefault();
     const err = validateEmail(email);
     setError(err);
     if (err) return;
 
     setLoading(true);
+    setSentError("");
     try {
       await requestPasswordReset(email);
       setSent(true);
       setCooldown(RESEND_COOLDOWN);
+    } catch (requestError) {
+      const message =
+        requestError?.message ||
+        "No se pudo enviar el enlace. Inténtalo de nuevo.";
+      if (sent) {
+        setSentError(message);
+      } else {
+        setError(message);
+      }
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <>
-      <Navbar />
-      <AuthLayout
-        variant="split"
-        image="/img/Login/imagen.png"
-        imageAlt="Caja de fresas cubiertas de chocolate Chocoberry"
-        title="¿Olvidaste tu contraseña?"
+    <AuthLayout
+      noNavbar
+      variant="split"
+      visualEffect={
+        <MoltenMetal
+          colors={["#471C26", "#E63946", "#FAD2E1"]}
+          coreColor="#FFF7FA"
+          backgroundColor="#471C26"
+          brightness={1.3}
+          haze={0.75}
+          speed={0.35}
+          dpr={1.5}
+        />
+      }
+      title="¿Olvidaste tu contraseña?"
         subtitle="No te preocupes, nos sucede a todos. Ingresa tu correo electrónico y te enviaremos un enlace para recuperarla."
         footer={
           <Link to="/login" className="auth-back-link">
@@ -64,17 +83,23 @@ export default function ForgotPasswordPage() {
       >
         {sent ? (
           <div className="auth-panel-body">
+            {sentError && (
+              <div className="auth-banner auth-banner--error" role="alert">
+                <i className="fa-solid fa-circle-exclamation" />
+                <span>{sentError}</span>
+              </div>
+            )}
             <div className="auth-banner auth-banner--success" role="status">
               <i className="fa-solid fa-circle-check" />
               <span>
-                Si <strong>{email}</strong> está registrado, te enviamos un enlace
-                para restablecer tu contraseña. Revisa también la carpeta de spam.
+                Te enviamos un enlace a <strong>{email}</strong> para restablecer
+                tu contraseña. Revisa también la carpeta de spam.
               </span>
             </div>
             <button
               type="button"
               className="auth-inline-link"
-              disabled={cooldown > 0}
+              disabled={cooldown > 0 || loading}
               onClick={handleSubmit}
             >
               {cooldown > 0
@@ -110,6 +135,5 @@ export default function ForgotPasswordPage() {
           </form>
         )}
       </AuthLayout>
-    </>
   );
 }
