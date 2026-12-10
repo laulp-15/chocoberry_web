@@ -48,6 +48,42 @@ function leerCarritoGuardado(storageKey) {
   }
 }
 
+function esMismaLinea(a, b) {
+  return (
+    a.productId === b.productId &&
+    a.quantity === b.quantity &&
+    a.presentationId === b.presentationId &&
+    a.colorId === b.colorId
+  );
+}
+
+function combinarCarritos(carritoServidor = [], carritoInvitado = []) {
+  const combinados = carritoServidor.map((item) => ({ ...item }));
+
+  let total = totalUnidades(combinados);
+
+  for (const item of carritoInvitado) {
+    const disponibles = MAX_CART_UNITS - total;
+
+    if (disponibles <= 0) break;
+
+    const existente = combinados.find((linea) => esMismaLinea(linea, item));
+    const unidades = Math.min(normalizarCantidad(item.units), disponibles);
+
+    if (unidades <= 0) continue;
+
+    if (existente) {
+      existente.units = Number(existente.units) + unidades;
+    } else {
+      combinados.push({ ...item, units: unidades });
+    }
+
+    total += unidades;
+  }
+
+  return combinados;
+}
+
 export function CartProvider({ children }) {
   const { user, isInitializing } = useAuth();
 
@@ -142,13 +178,28 @@ export function CartProvider({ children }) {
 
     let activo = true;
 
-    obtenerCarrito()
-      .then((carritoServidor) => {
+    async function cargarCarrito() {
+      try {
+        const carritoServidor = await obtenerCarrito();
+
         if (!activo) return;
+
+        const carritoInvitado = leerCarritoGuardado(CART_STORAGE_KEY);
+        let carritoFinal = carritoServidor;
+
+        if (carritoInvitado.length > 0) {
+          carritoFinal = await guardarCarrito(
+            combinarCarritos(carritoServidor, carritoInvitado)
+          );
+
+          if (!activo) return;
+
+          localStorage.removeItem(CART_STORAGE_KEY);
+        }
 
         setCartState({
           storageKey,
-          items: carritoServidor,
+          items: carritoFinal,
         });
 
         setServerLoadState({
@@ -156,8 +207,7 @@ export function CartProvider({ children }) {
           status: "loaded",
           error: "",
         });
-      })
-      .catch((error) => {
+      } catch (error) {
         if (!activo) return;
 
         setServerLoadState({
@@ -167,7 +217,10 @@ export function CartProvider({ children }) {
             error?.message ||
             "No se pudo cargar el carrito del servidor.",
         });
-      });
+      }
+    }
+
+    cargarCarrito();
 
     return () => {
       activo = false;

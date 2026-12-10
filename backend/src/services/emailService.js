@@ -547,7 +547,7 @@ export function construirCorreoRecordatorioCarrito({
     0
   );
   const totalFormateado = formatearMoneda(total);
-  const enlaceCarrito = urlFrontend('/carrito');
+  const enlaceCarrito = urlFrontend('/carrito/recordatorio');
 
   const productosHtml = productos
     .map(bloqueProductoRecordatorio)

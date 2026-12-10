@@ -90,7 +90,7 @@ describe('Correo de recordatorio de QuickPy', () => {
       'El total no incluye el domicilio. La disponibilidad y la fecha de entrega se confirman al hacer el pedido.'
     );
     expect(correo.html).toContain(
-      `${String(env.frontendUrl).replace(/\/+$/, '')}/carrito`
+      `${String(env.frontendUrl).replace(/\/+$/, '')}/carrito/recordatorio`
     );
     expect(correo.html).toContain(enlaceBaja);
     expect(correo.text).toContain('Laura Gómez');
