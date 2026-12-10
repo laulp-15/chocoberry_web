@@ -49,8 +49,10 @@ describe('Token de baja de QuickPy', () => {
   it('rechaza un token alterado o con firma inválida', () => {
     const token = crearTokenBaja({ idUsuario: 7 });
     const [version, payload, firma] = token.split('.');
+    // Cambia el primer carácter: el último puede compartir bits de relleno
+    // y decodificar a los mismos bytes, haciendo la prueba intermitente.
     const firmaAlterada =
-      firma.slice(0, -1) + (firma.endsWith('a') ? 'b' : 'a');
+      (firma[0] === 'A' ? 'B' : 'A') + firma.slice(1);
     const otroPayload = Buffer.from(
       JSON.stringify({
         v: 1,

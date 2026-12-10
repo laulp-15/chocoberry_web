@@ -1,5 +1,4 @@
 // src/features/admin/deliveries/components/DeliveryDetailModal.jsx
-import React from "react";
 import Modal from "../../../../shared/components/Modal";
 import DeliveryDetailContent from "./DeliveryDetailContent";
 

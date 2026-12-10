@@ -1,13 +1,13 @@
 
 // src/shared/components/Toast.jsx
 
-import React, {
-  createContext,
+import {
   useCallback,
-  useContext,
   useMemo,
   useState,
 } from "react";
+
+import { ToastContext } from "../context/toastContext";
 
 import {
   Snackbar,
@@ -36,8 +36,6 @@ import "./Toast.css";
  * - warning
  * - info
  */
-
-const ToastContext = createContext(null);
 
 // -----------------------------------------------------------------------------
 // NORMALIZAR TIPO
@@ -199,22 +197,5 @@ export function ToastProvider({
       />
     </ToastContext.Provider>
   );
-}
-
-// -----------------------------------------------------------------------------
-// HOOK
-// -----------------------------------------------------------------------------
-
-export function useToast() {
-  const context =
-    useContext(ToastContext);
-
-  if (!context) {
-    throw new Error(
-      "useToast debe usarse dentro de <ToastProvider>"
-    );
-  }
-
-  return context;
 }
 

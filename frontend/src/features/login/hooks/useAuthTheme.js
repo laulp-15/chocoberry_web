@@ -1,5 +1,5 @@
 // src/features/login/hooks/useAuthTheme.js
-import { useTheme } from "../../../shared/context/ThemeContext";
+import { useTheme } from "../../../shared/context/themeContext";
 
 /**
  * Tema claro/oscuro para las vistas de acceso (login, registro,

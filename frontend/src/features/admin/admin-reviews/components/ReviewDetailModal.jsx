@@ -1,5 +1,4 @@
 // src/features/admin/admin-reviews/components/ReviewDetailModal.jsx
-import React from 'react';
 import Modal from '../../../../shared/components/Modal';
 import './ReviewDetailModal.css';
 

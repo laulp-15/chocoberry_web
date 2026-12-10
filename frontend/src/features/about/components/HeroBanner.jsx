@@ -1,5 +1,4 @@
 // src/features/about/components/HeroBanner.jsx
-import React from "react";
 import "./HeroBanner.css";
 
 /**

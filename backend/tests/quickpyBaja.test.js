@@ -40,8 +40,10 @@ async function obtenerPreferencia(id) {
 
 function alterarToken(token) {
   const [version, payload, firma] = token.split('.');
+  // Cambia el primer carácter: el último puede compartir bits de relleno
+  // y decodificar a los mismos bytes, haciendo la prueba intermitente.
   const firmaAlterada =
-    firma.slice(0, -1) + (firma.endsWith('a') ? 'b' : 'a');
+    (firma[0] === 'A' ? 'B' : 'A') + firma.slice(1);
   return `${version}.${payload}.${firmaAlterada}`;
 }
 

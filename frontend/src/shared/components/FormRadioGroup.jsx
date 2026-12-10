@@ -1,5 +1,4 @@
 // src/shared/components/FormRadioGroup.jsx
-import React from "react";
 import "./FormRadioGroup.css";
 
 /**

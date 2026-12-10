@@ -1,5 +1,4 @@
 // src/features/login/components/GoogleButton.jsx
-import React from "react";
 import "./GoogleButton.css";
 
 /**

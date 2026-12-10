@@ -14,7 +14,7 @@ import DashboardPage from "../features/admin/dashboard/pages/DashboardPage";
 
 import RolesListPage from "../features/admin/roles/pages/RolesListPage";
 
-import { RolesProvider } from "../features/admin/roles/context/RolesContext";
+import { RolesProvider } from "../features/admin/roles/context/RolesContext.jsx";
 
 import CustomersListPage from "../features/admin/customers/pages/CustomersListPage";
 

@@ -1,5 +1,4 @@
 // src/shared/components/PieChart.jsx
-import React from "react";
 import DonutChart from "./DonutChart";
 
 /**

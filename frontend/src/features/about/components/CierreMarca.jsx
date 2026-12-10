@@ -1,5 +1,4 @@
 // src/features/about/components/CierreMarca.jsx
-import React from "react";
 import { Link } from "react-router-dom";
 import Button from "@mui/material/Button";
 import useScrollReveal from "../hooks/useScrollReveal";

@@ -1,5 +1,5 @@
 // src/features/admin/deliveries/pages/DeliveriesListPage.jsx
-import React, { useState } from "react";
+import { useState } from "react";
 import DataTable from "../../../../shared/components/DataTable";
 import FormSelect from "../../../../shared/components/FormSelect";
 import DeliveryStatusBadge from "../components/DeliveryStatusBadge";

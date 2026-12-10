@@ -1,5 +1,5 @@
 // src/shared/components/DonutChart.jsx
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import "./DonutChart.css";
 
 // Paleta pensada para el proyecto: carmesí + chocolate + acentos de estado.
@@ -72,7 +72,10 @@ export default function DonutChart({
   const { segments, total } = useMemo(() => {
     const sum = data.reduce((acc, d) => acc + d.value, 0);
     let angle = -90;
-    const segs = data.map((d, i) => {
+    const segs = [];
+
+    for (let i = 0; i < data.length; i += 1) {
+      const d = data[i];
       const pct = sum ? (d.value / sum) * 100 : 0;
       // Tope en 359.99° para que un único sector al 100% siga dibujándose.
       const sweep = Math.min((pct / 100) * 360, 359.99);
@@ -80,7 +83,8 @@ export default function DonutChart({
       const end = angle + sweep;
       angle += (pct / 100) * 360;
       const mid = ((start + end) / 2) * (Math.PI / 180);
-      return {
+
+      segs.push({
         ...d,
         pct,
         color: d.color || DEFAULT_COLORS[i % DEFAULT_COLORS.length],
@@ -88,8 +92,9 @@ export default function DonutChart({
         shiftX: Math.cos(mid) * HOVER_SHIFT,
         shiftY: Math.sin(mid) * HOVER_SHIFT,
         labelPos: polar(OUTER * 0.64, (start + end) / 2),
-      };
-    });
+      });
+    }
+
     return { segments: segs, total: sum };
   }, [data, innerR]);
 

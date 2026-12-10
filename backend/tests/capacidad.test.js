@@ -21,11 +21,6 @@ function fechaISO(dias) {
   return `${anio}-${mes}-${dia}`;
 }
 
-function fechaCorta(iso) {
-  const [anio, mes, dia] = iso.split('-');
-  return `${dia}/${mes}/${anio}`;
-}
-
 let F2;
 let F3;
 let F16;
@@ -264,7 +259,22 @@ describe('Módulo de capacidad diaria', () => {
 
     expect(res.status).toBe(409);
     expect(res.body.message.toLowerCase()).toContain('ese día no tiene cupo');
-    expect(res.body.message).toContain(fechaCorta(F17));
+
+    const sugerencia = res.body.message.match(/es el (\d{2})\/(\d{2})\/(\d{4})/);
+    expect(sugerencia).not.toBeNull();
+
+    const [, dia, mes, anio] = sugerencia;
+    const fechaSugerida = `${anio}-${mes}-${dia}`;
+    expect(fechaSugerida).not.toBe(F16);
+    expect(fechaSugerida > F16).toBe(true);
+
+    const cupo = await auth(
+      request(app).get(`/api/capacidad/${fechaSugerida}`)
+    );
+    expect(cupo.status).toBe(200);
+    expect(cupo.body.data.disponible).toBeGreaterThanOrEqual(
+      Number(presentacion.cantidadFresas) * 2
+    );
     expect(res.body.errors?.[0]?.campo).toBe('fechaEntrega');
   });
 

@@ -1,5 +1,4 @@
 // src/features/catalog/components/QuantitySelector.jsx
-import React from "react";
 import { ToggleButtonGroup, ToggleButton } from "@mui/material";
 import "./QuantitySelector.css";
 

@@ -1,5 +1,4 @@
 // src/features/catalog/components/FeatureHighlights.jsx
-import React from "react";
 import "./FeatureHighlights.css";
 
 // Iconos reutilizados del set ya definido en el proyecto (ninguno nuevo):

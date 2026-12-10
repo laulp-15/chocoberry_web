@@ -4,7 +4,7 @@ import { NavLink, useLocation } from "react-router-dom";
 import { useMediaQuery } from "@mui/material";
 import { usePermissions } from "../hooks/usePermissions";
 import { allowedNavItems } from "../permissions/panelPermissions";
-import { useTheme } from "../context/ThemeContext";
+import { useTheme } from "../context/themeContext";
 import SidebarTooltip from "./SidebarTooltip";
 import "./AdminSidebar.css";
 

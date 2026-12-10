@@ -1,5 +1,4 @@
 // src/shared/components/SidebarTooltip.jsx
-import React from "react";
 import { Tooltip } from "@mui/material";
 import "./SidebarTooltip.css";
 
