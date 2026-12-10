@@ -597,8 +597,7 @@ export default function RegisterPage() {
                 disabled={isDisabled}
               />
               <span>
-                Quiero recibir recordatorios por correo si dejo productos en mi
-                carrito. Podré cancelarlos en cualquier momento.
+                Acepto recibir recordatorios de mi carrito por correo
               </span>
             </label>
           </div>
